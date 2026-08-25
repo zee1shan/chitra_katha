@@ -56,7 +56,7 @@ function App() {
         <div className="header-pill">
           <div className="logo">
             <span className="logo-blob" />
-            <span className="logo-name">EduSpark</span>
+            <span className="logo-name">ChitraKatha</span>
           </div>
           <nav className={`nav ${menuOpen ? 'nav-open' : ''}`}>
             <a href="#library" onClick={() => setMenuOpen(false)}>Explore</a>
@@ -238,7 +238,7 @@ function App() {
             <div className="bento-card bento-large">
               <span className="bento-emoji">🌍</span>
               <h3>Our Story</h3>
-              <p>EduSpark started from a simple idea — learning should feel like an adventure, not a chore. We create content that kids BEG to explore and parents feel great about.</p>
+              <p>ChitraKatha started from a simple idea — learning should feel like an adventure, not a chore. We create content that kids BEG to explore and parents feel great about.</p>
             </div>
             <div className="bento-card bento-stat">
               <span className="bento-num">500+</span>
@@ -276,7 +276,7 @@ function App() {
               <span className="section-chip">👋 The Founder</span>
               <h2>Meet Jane</h2>
               <p className="founder-role">Founder & Chief Learning Officer</p>
-              <p>A teacher at heart who couldn't stop thinking — "What if learning felt like Saturday morning cartoons?" So she built EduSpark. Today, 10,000+ families use it daily.</p>
+              <p>A teacher at heart who couldn't stop thinking — "What if learning felt like Saturday morning cartoons?" So she built ChitraKatha. Today, 10,000+ families use it daily.</p>
               <div className="founder-quote">
                 <p>"Every child is brilliant. They just need the right spark."</p>
               </div>
@@ -331,9 +331,9 @@ function App() {
         <div className="footer-inner">
           <div className="footer-brand">
             <span className="logo-blob" />
-            <span className="logo-name">EduSpark</span>
+            <span className="logo-name">ChitraKatha</span>
           </div>
-          <p>© 2026 EduSpark. Learning should feel like magic. ✦</p>
+          <p>© 2026 ChitraKatha. Learning should feel like magic. ✦</p>
         </div>
       </footer>
     </div>
