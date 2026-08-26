@@ -1,5 +1,7 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, FormEvent } from 'react'
+import emailjs from '@emailjs/browser'
 import './App.css'
+import founder from './assets/founder.jpeg'
 
 const ebooks = [
   { title: 'Space Adventures', emoji: '🚀', color: 'var(--gradient-hero)', description: 'Blast off through galaxies!' },
@@ -38,7 +40,37 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [playingVideo, setPlayingVideo] = useState<number | null>(null)
   const [activeTab, setActiveTab] = useState<'books' | 'audio' | 'video'>('books')
+  const [modalOpen, setModalOpen] = useState(false)
+  const [toast, setToast] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const formRef = useRef<HTMLFormElement>(null)
   const containerRef = useScrollReveal()
+
+  const openModal = () => setModalOpen(true)
+  const closeModal = () => setModalOpen(false)
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!formRef.current) return
+    setSubmitting(true)
+
+    try {
+      await emailjs.sendForm(
+        'service_xulz8ne',    // Replace with your EmailJS service ID
+        'template_y84lwfc',   // Replace with your EmailJS template ID
+        formRef.current,
+        '3XGVP3LWDiocwCKSd'      // Replace with your EmailJS public key
+      )
+      closeModal()
+      setToast(true)
+      setTimeout(() => setToast(false), 4000)
+      formRef.current.reset()
+    } catch {
+      alert('Something went wrong. Please try again.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
 
   return (
     <div ref={containerRef} className="app">
@@ -56,12 +88,16 @@ function App() {
         <div className="header-pill">
           <div className="logo">
             <span className="logo-blob" />
-            <span className="logo-name">ChitraKatha</span>
+            <span className="logo-name">ChitraKatham</span>
           </div>
           <nav className={`nav ${menuOpen ? 'nav-open' : ''}`}>
             <a href="#library" onClick={() => setMenuOpen(false)}>Explore</a>
             <a href="#about" onClick={() => setMenuOpen(false)}>About</a>
-            <a href="#register" className="nav-cta" onClick={() => setMenuOpen(false)}>Join Free ✦</a>
+            <a href="#" className="nav-cta" onClick={(e) => {
+              e.preventDefault()
+              setMenuOpen(false)
+              openModal()
+            }}>Join Free ✦</a>
           </nav>
           <button className="menu-toggle" aria-label="Menu" onClick={() => setMenuOpen(!menuOpen)}>
             <span className={`hamburger ${menuOpen ? 'open' : ''}`} />
@@ -238,7 +274,9 @@ function App() {
             <div className="bento-card bento-large">
               <span className="bento-emoji">🌍</span>
               <h3>Our Story</h3>
-              <p>ChitraKatha started from a simple idea — learning should feel like an adventure, not a chore. We create content that kids BEG to explore and parents feel great about.</p>
+              <p>Chitrakatham is a storytelling and creative learning platform for children, focused on
+                nurturing imagination, emotional bonding, and cultural connection through stories, art, and
+                audio experiences</p>
             </div>
             <div className="bento-card bento-stat">
               <span className="bento-num">500+</span>
@@ -251,30 +289,46 @@ function App() {
             <div className="bento-card bento-vision">
               <span className="bento-emoji">🔭</span>
               <h3>Vision</h3>
-              <p>Every child discovers the joy of learning, anywhere in the world.</p>
+              <p>To create a world where children grow with stories, imagination, and emotional
+                connection—away from excessive screen dependency.</p>
             </div>
             <div className="bento-card bento-mission">
               <span className="bento-emoji">🎯</span>
               <h3>Mission</h3>
-              <p>Make world-class educational content accessible, fun, and beautifully crafted.</p>
+              <p>
+                <ul>
+                  <li>
+                    Provide meaningful storytelling experiences for children</li>
+                  <li>
+                    Strengthen parent-child bonding through stories
+                  </li>
+                  <li>
+                    Promote screen-free engagement through audio storytelling
+                  </li>
+                  <li>
+                    Encourage creativity through art, culture, and imagination
+                  </li>
+                </ul>
+              </p>
+
             </div>
           </div>
         </div>
-      </section>
+      </section >
 
       {/* Founder */}
-      <section className="section">
+      < section className="section" >
         <div className="section-inner">
           <div className="founder-section reveal">
             <div className="founder-img reveal-left">
-              <div className="founder-blob">👩‍🏫</div>
+              <div className="founder-blob" ><img src={founder} alt='founder' /></div>
               <div className="founder-badge-card">
                 <span>15+ years</span> in education
               </div>
             </div>
             <div className="founder-text reveal-right">
               <span className="section-chip">👋 The Founder</span>
-              <h2>Meet Jane</h2>
+              <h2>Meet Dev K</h2>
               <p className="founder-role">Founder & Chief Learning Officer</p>
               <p>A teacher at heart who couldn't stop thinking — "What if learning felt like Saturday morning cartoons?" So she built ChitraKatha. Today, 10,000+ families use it daily.</p>
               <div className="founder-quote">
@@ -283,10 +337,10 @@ function App() {
             </div>
           </div>
         </div>
-      </section>
+      </section >
 
       {/* Testimonials - horizontal scroll */}
-      <section className="section section-dark">
+      < section className="section section-dark" >
         <div className="section-inner">
           <div className="reveal">
             <span className="section-chip chip-dark">💬 Reviews</span>
@@ -315,19 +369,19 @@ function App() {
             </div>
           </div>
         </div>
-      </section>
+      </section >
 
       {/* CTA */}
-      <section className="cta-section reveal">
+      < section className="cta-section reveal" >
         <div className="cta-inner">
           <h2>Ready to Spark Some Curiosity?</h2>
           <p>Free trial. No credit card. Just pure learning joy.</p>
           <a href="#register" className="btn-primary btn-large">Get Started Free →</a>
         </div>
-      </section>
+      </section >
 
       {/* Footer */}
-      <footer className="site-footer">
+      < footer className="site-footer" >
         <div className="footer-inner">
           <div className="footer-brand">
             <span className="logo-blob" />
@@ -335,8 +389,53 @@ function App() {
           </div>
           <p>© 2026 ChitraKatha. Learning should feel like magic. ✦</p>
         </div>
-      </footer>
-    </div>
+      </footer >
+      {/* Registration Modal */}
+      {modalOpen && (
+        <div className="modal-overlay" onClick={closeModal}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <button className="modal-close" onClick={closeModal} aria-label="Close">✕</button>
+            <h2 className="modal-title">Join EduSpark Free ✦</h2>
+            <p className="modal-sub">Fill in the details and we'll get back to you shortly.</p>
+            <form ref={formRef} onSubmit={handleSubmit} className="modal-form">
+              <input type="hidden" name="to_email" value="drerzee@gmail.com" />
+              <div className="form-group">
+                <label htmlFor="parent_name">Parent's Name</label>
+                <input type="text" id="parent_name" name="parent_name" required placeholder="e.g. Sarah Johnson" />
+              </div>
+              <div className="form-group">
+                <label htmlFor="child_name">Child's Name</label>
+                <input type="text" id="child_name" name="child_name" required placeholder="e.g. Tommy" />
+              </div>
+              <div className="form-group">
+                <label htmlFor="child_age">Age of Child</label>
+                <input type="number" id="child_age" name="child_age" required min="1" max="18" placeholder="e.g. 7" />
+              </div>
+              <div className="form-group">
+                <label htmlFor="contact_number">Contact Number</label>
+                <input type="tel" id="contact_number" name="contact_number" required placeholder="e.g. +1 234 567 8900" />
+              </div>
+              <div className="form-group">
+                <label htmlFor="email">Email</label>
+                <input type="email" id="email" name="email" required placeholder="e.g. parent@example.com" />
+              </div>
+              <button type="submit" className="btn-primary modal-submit" disabled={submitting}>
+                {submitting ? 'Submitting...' : 'Submit'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Success Toast */}
+      {toast && (
+        <div className="toast">
+          <span className="toast-icon">✓</span>
+          We have received your request. Thanks!
+        </div>
+      )}
+
+    </div >
   )
 }
 
