@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, FormEvent } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import emailjs from '@emailjs/browser'
 import './App.css'
 import founder from './assets/founder.jpeg'
@@ -49,7 +49,7 @@ function App() {
   const openModal = () => setModalOpen(true)
   const closeModal = () => setModalOpen(false)
 
-  const handleSubmit = async (e: FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (!formRef.current) return
     setSubmitting(true)
