@@ -2,6 +2,10 @@ import { useState, useEffect, useRef } from 'react'
 import emailjs from '@emailjs/browser'
 import './App.css'
 import founder from './assets/founder.jpeg'
+import useAuth from './hooks/useAuth'
+import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+// Import your initialized firestore instance
+import { db } from './firebase/initiliseFirebase';
 
 const ebooks = [
   { title: 'Space Adventures', emoji: '🚀', color: 'var(--gradient-hero)', description: 'Blast off through galaxies!' },
@@ -43,11 +47,45 @@ function App() {
   const [modalOpen, setModalOpen] = useState(false)
   const [toast, setToast] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const formRef = useRef<HTMLFormElement>(null)
+  const formRef = useRef<HTMLFormElement | undefined>(undefined)
   const containerRef = useScrollReveal()
+  const { signInWithGoogle, user } = useAuth()
 
   const openModal = () => setModalOpen(true)
   const closeModal = () => setModalOpen(false)
+
+  const handleSubmitn = async (e) => {
+    e.preventDefault();
+    if (submitting) return;
+
+    setSubmitting(true);
+
+    // Read the values from the form inputs using FormData
+    const formData = new FormData(formRef.current);
+
+    const submissionData = {
+      toEmail: formData.get("to_email"),
+      parentName: formData.get("parent_name"),
+      childName: formData.get("child_name"),
+      childAge: Number(formData.get("child_age")), // Store as a number
+      contactNumber: formData.get("contact_number"),
+      email: formData.get("email"),
+      submittedAt: serverTimestamp(), // Adds a reliable server timestamp
+    };
+
+    try {
+      // Add data to a collection named "registrations" (Firestore will auto-create this)
+      const docRef = await addDoc(collection(db, "registrations"), submissionData);
+      console.log("Document successfully written with ID: ", docRef.id);
+
+      alert("Form submitted successfully!");
+      formRef.current?.reset(); // Reset form fields
+    } catch (error) {
+      console.error("Error saving submission to Firestore: ", error);
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -91,6 +129,7 @@ function App() {
             <span className="logo-name">ChitraKatham</span>
           </div>
           <nav className={`nav ${menuOpen ? 'nav-open' : ''}`}>
+            <a href="#library" onClick={() => { setMenuOpen(false); signInWithGoogle(); }} style={{ textDecorationLine: "underline" }}>Sign In With Google</a>
             <a href="#library" onClick={() => setMenuOpen(false)}>Explore</a>
             <a href="#about" onClick={() => setMenuOpen(false)}>About</a>
             <a href="#" className="nav-cta" onClick={(e) => {
@@ -108,6 +147,7 @@ function App() {
       {/* Hero - split layout with 3D cards */}
       <section className="hero reveal">
         <div className="hero-left">
+          <span>{user ? `Welcome, ${user.displayName}!` : ''}</span>
           <span className="hero-chip">🎓 Trusted by 10,000+ families</span>
           <h1>Where Curious Minds<br /><span className="hero-highlight">Come Alive</span></h1>
           <p>Stories, sounds, and videos that make kids fall in love with learning. Designed for little explorers and busy parents.</p>
@@ -397,7 +437,7 @@ function App() {
             <button className="modal-close" onClick={closeModal} aria-label="Close">✕</button>
             <h2 className="modal-title">Join EduSpark Free ✦</h2>
             <p className="modal-sub">Fill in the details and we'll get back to you shortly.</p>
-            <form ref={formRef} onSubmit={handleSubmit} className="modal-form">
+            <form ref={formRef} onSubmit={handleSubmitn} className="modal-form">
               <input type="hidden" name="to_email" value="drerzee@gmail.com" />
               <div className="form-group">
                 <label htmlFor="parent_name">Parent's Name</label>
