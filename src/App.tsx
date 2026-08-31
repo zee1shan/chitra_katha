@@ -1,5 +1,5 @@
-import { useState, useEffect, useRef } from 'react'
-import emailjs from '@emailjs/browser'
+import React, { useState, useEffect, useRef } from 'react'
+// import emailjs from '@emailjs/browser'
 import './App.css'
 import founder from './assets/founder.jpeg'
 import useAuth from './hooks/useAuth'
@@ -47,19 +47,21 @@ function App() {
   const [modalOpen, setModalOpen] = useState(false)
   const [toast, setToast] = useState(false)
   const [submitting, setSubmitting] = useState(false)
-  const formRef = useRef<HTMLFormElement | undefined>(undefined)
+  const formRef = useRef<HTMLFormElement | null>(null)
   const containerRef = useScrollReveal()
   const { signInWithGoogle, user } = useAuth()
 
   const openModal = () => setModalOpen(true)
   const closeModal = () => setModalOpen(false)
 
-  const handleSubmitn = async (e) => {
+  const handleSubmitn = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (submitting) return;
 
     setSubmitting(true);
-
+    if (!formRef.current) {
+      return
+    }
     // Read the values from the form inputs using FormData
     const formData = new FormData(formRef.current);
 
@@ -78,7 +80,9 @@ function App() {
       const docRef = await addDoc(collection(db, "registrations"), submissionData);
       console.log("Document successfully written with ID: ", docRef.id);
 
-      alert("Form submitted successfully!");
+      setToast(true);
+      setTimeout(() => setToast(false), 4000);
+      closeModal();
       formRef.current?.reset(); // Reset form fields
     } catch (error) {
       console.error("Error saving submission to Firestore: ", error);
@@ -87,28 +91,28 @@ function App() {
     }
   };
 
-  const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    if (!formRef.current) return
-    setSubmitting(true)
+  // const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
+  //   e.preventDefault()
+  //   if (!formRef.current) return
+  //   setSubmitting(true)
 
-    try {
-      await emailjs.sendForm(
-        'service_xulz8ne',    // Replace with your EmailJS service ID
-        'template_y84lwfc',   // Replace with your EmailJS template ID
-        formRef.current,
-        '3XGVP3LWDiocwCKSd'      // Replace with your EmailJS public key
-      )
-      closeModal()
-      setToast(true)
-      setTimeout(() => setToast(false), 4000)
-      formRef.current.reset()
-    } catch {
-      alert('Something went wrong. Please try again.')
-    } finally {
-      setSubmitting(false)
-    }
-  }
+  //   try {
+  //     await emailjs.sendForm(
+  //       'service_xulz8ne',    // Replace with your EmailJS service ID
+  //       'template_y84lwfc',   // Replace with your EmailJS template ID
+  //       formRef.current,
+  //       '3XGVP3LWDiocwCKSd'      // Replace with your EmailJS public key
+  //     )
+  //     closeModal()
+  //     setToast(true)
+  //     setTimeout(() => setToast(false), 4000)
+  //     formRef.current.reset()
+  //   } catch {
+  //     alert('Something went wrong. Please try again.')
+  //   } finally {
+  //     setSubmitting(false)
+  //   }
+  // }
 
   return (
     <div ref={containerRef} className="app">
