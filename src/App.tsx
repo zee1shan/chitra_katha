@@ -45,14 +45,51 @@ function App() {
   const [playingVideo, setPlayingVideo] = useState<number | null>(null)
   const [activeTab, setActiveTab] = useState<'books' | 'audio' | 'video'>('books')
   const [modalOpen, setModalOpen] = useState(false)
+  const [audiomodalOpen, setAudioModalOpen] = useState(false)
+
   const [toast, setToast] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const formRef = useRef<HTMLFormElement | null>(null)
+  const audioformRef = useRef<HTMLFormElement | null>(null)
+
   const containerRef = useScrollReveal()
   const { signInWithGoogle, user } = useAuth()
 
   const openModal = () => setModalOpen(true)
   const closeModal = () => setModalOpen(false)
+  const openAudioModal = () => setAudioModalOpen(true)
+  const closeAudioModal = () => setAudioModalOpen(false)
+
+  const handleSubmitAudio = async (e: React.SubmitEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setSubmitting(true);
+
+    // 1. Extract values from the form fields using FormData
+    const formData = new FormData(e.currentTarget);
+    const imageUrl = formData.get('image_url');
+    const audioName = formData.get('audio_name'); // mapped from your form
+    const audioUrl = formData.get('audio_url');   // mapped from your form
+
+    try {
+      // 2. Add the document to Firestore
+      await addDoc(collection(db, 'audiocollection'), {
+        language: audioName, // Storing "Audio Name" as language (or change to audioName if preferred)
+        imageUrl: imageUrl,
+        mp3soundUrl: audioUrl,
+        createdAt: new Date(),
+      });
+
+      // 3. Success handling
+      alert('Audio successfully added!');
+      audioformRef.current?.reset(); // Clear the form
+      closeModal();             // Close the modal
+    } catch (error) {
+      console.error('Error writing to Firestore:', error);
+      alert('Something went wrong. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const handleSubmitn = async (e: React.SubmitEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -141,6 +178,11 @@ function App() {
               setMenuOpen(false)
               openModal()
             }}>Join Free ✦</a>
+            <a href="#" className="nav-cta" onClick={(e) => {
+              e.preventDefault()
+              setMenuOpen(false)
+              openAudioModal()
+            }}>Add audio ✦</a>
           </nav>
           <button className="menu-toggle" aria-label="Menu" onClick={() => setMenuOpen(!menuOpen)}>
             <span className={`hamburger ${menuOpen ? 'open' : ''}`} />
@@ -366,13 +408,12 @@ function App() {
           <div className="founder-section reveal">
             <div className="founder-img reveal-left">
               <div className="founder-blob" ><img src={founder} alt='founder' /></div>
-              <div className="founder-badge-card">
-                <span>15+ years</span> in education
-              </div>
+
             </div>
             <div className="founder-text reveal-right">
               <span className="section-chip">👋 The Founder</span>
               <h2>Meet Dev K</h2>
+
               <p className="founder-role">Founder & Chief Learning Officer</p>
               <p>A teacher at heart who couldn't stop thinking — "What if learning felt like Saturday morning cartoons?" So she built ChitraKatha. Today, 10,000+ families use it daily.</p>
               <div className="founder-quote">
@@ -463,6 +504,35 @@ function App() {
                 <label htmlFor="email">Email</label>
                 <input type="email" id="email" name="email" required placeholder="e.g. parent@example.com" />
               </div>
+              <button type="submit" className="btn-primary modal-submit" disabled={submitting}>
+                {submitting ? 'Submitting...' : 'Submit'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {audiomodalOpen && (
+        <div className="modal-overlay" onClick={closeAudioModal}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <button className="modal-close" onClick={closeAudioModal} aria-label="Close">✕</button>
+            <h2 className="modal-title">Add Audio</h2>
+            <p className="modal-sub">Fill in the details and we'll get back to you shortly.</p>
+            <form ref={audioformRef} onSubmit={handleSubmitAudio} className="modal-form">
+              <input type="hidden" name="to_email" value="drerzee@gmail.com" />
+              <div className="form-group">
+                <label htmlFor="image_url">Image URL</label>
+                <input type="text" id="image_url" name="image_url" required placeholder="e.g. https://example.com/image.jpg" />
+              </div>
+              <div className="form-group">
+                <label htmlFor="child_name">Audio Name</label>
+                <input type="text" id="child_name" name="audio_name" required placeholder="e.g. Tommy" />
+              </div>
+              <div className="form-group">
+                <label htmlFor="child_age">Audio Url</label>
+                <input type="text" id="audio_url" name="audio_url" required placeholder="e.g. https://example.com/audio.mp3" />
+              </div>
+
               <button type="submit" className="btn-primary modal-submit" disabled={submitting}>
                 {submitting ? 'Submitting...' : 'Submit'}
               </button>
