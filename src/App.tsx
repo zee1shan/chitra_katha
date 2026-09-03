@@ -1,37 +1,113 @@
-import React, { useState, useEffect, useRef } from 'react'
-// import emailjs from '@emailjs/browser'
+import React, { useState, useEffect, useRef, useCallback } from 'react'
 import './App.css'
 import founder from './assets/founder.jpeg'
+import act1 from './assets/activitu1.jpeg'
+import act2 from './assets/activity2.jpeg'
+import act3 from './assets/activity3.jpeg'
 import useAuth from './hooks/useAuth'
-import { collection, addDoc, serverTimestamp } from "firebase/firestore";
-// Import your initialized firestore instance
-import { db } from './firebase/initiliseFirebase';
+import { collection, addDoc, getDocs, serverTimestamp } from 'firebase/firestore'
+import { db } from './firebase/initiliseFirebase'
 
-const ebooks = [
-  { title: 'Space Adventures', emoji: '🚀', color: 'var(--gradient-hero)', description: 'Blast off through galaxies!' },
-  { title: 'Dino Discovery', emoji: '🦕', color: 'var(--gradient-forest)', description: 'Roar with prehistoric friends!' },
-  { title: 'Ocean Secrets', emoji: '🐙', color: 'var(--gradient-ocean)', description: 'Dive into the deep blue!' },
-  { title: 'Magic Numbers', emoji: '✨', color: 'var(--gradient-sunset)', description: 'Math is pure magic!' },
+// ─── Firestore audio story type ───────────────────────────────────────────────
+interface FirestoreAudio {
+  id: string
+  language: string
+  imageUrl: string
+  mp3soundUrl: string
+}
+
+// ─── Data ────────────────────────────────────────────────────────────────────
+
+const activities = [
+  {
+    img: act1,
+    title: 'Warli Art Workshop',
+    desc: 'Children explore the ancient Warli tribal painting tradition, creating their own stories through simple geometric shapes.',
+    tag: 'Art',
+    age: '4–10 yrs',
+  },
+  {
+    img: act2,
+    title: 'Storytelling Circle',
+    desc: 'An immersive session where kids listen, imagine, and retell folk tales from across India in their own creative way.',
+    tag: 'Stories',
+    age: '5–12 yrs',
+  },
+  {
+    img: act3,
+    title: 'Audio Adventure',
+    desc: 'Parents and children sit together for a guided audio story session — screen-free, imagination-first.',
+    tag: 'Audio',
+    age: '3–8 yrs',
+  },
 ]
 
-const audiobooks = [
-  { title: 'Pirate Quest', emoji: '🏴‍☠️', color: 'var(--gradient-warm)', audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3' },
-  { title: 'Enchanted Forest', emoji: '🌲', color: 'var(--gradient-forest)', audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3' },
-  { title: 'Dreamland Express', emoji: '🚂', color: 'var(--gradient-hero)', audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3' },
+const langFilters = ['All', 'Marathi', 'Hindi', 'English'] as const
+type LangFilter = typeof langFilters[number]
+
+const workshops = [
+  {
+    emoji: '🎨',
+    title: 'Folk Art for Little Hands',
+    type: 'Upcoming',
+    date: 'Oct 12, 2026',
+    time: '10:00 AM – 12:00 PM',
+    age: '4–10 years',
+    seats: '12 seats left',
+    benefits: ['Introduction to Warli & Madhubani art', 'Take-home art kit included', 'Certificate of participation'],
+    color: 'var(--grad-fire)',
+  },
+  {
+    emoji: '📖',
+    title: 'Parent & Child Storytime',
+    type: 'Upcoming',
+    date: 'Oct 19, 2026',
+    time: '11:00 AM – 1:00 PM',
+    age: '3–8 years',
+    seats: '8 seats left',
+    benefits: ['Guided storytelling techniques for parents', 'Bilingual stories (Marathi + English)', 'Strengthen emotional bonding'],
+    color: 'var(--grad-deep)',
+  },
+  {
+    emoji: '🎵',
+    title: 'Rhythm & Rhymes',
+    type: 'Upcoming',
+    date: 'Nov 2, 2026',
+    time: '10:30 AM – 12:30 PM',
+    age: '5–12 years',
+    seats: '15 seats left',
+    benefits: ['Traditional Indian folk music', 'Clapping, singing, and movement', 'Builds memory and language skills'],
+    color: 'var(--grad-forest)',
+  },
+  {
+    emoji: '🏺',
+    title: 'Clay & Culture',
+    type: 'Past Highlight',
+    date: 'Sep 7, 2026',
+    time: '10:00 AM – 1:00 PM',
+    age: '6–14 years',
+    seats: 'Completed',
+    benefits: ['Hands-on clay sculpting', 'Stories behind each artifact', '30+ children participated'],
+    color: 'var(--grad-warm)',
+  },
 ]
 
-const videos = [
-  { title: 'Volcano Lab!', emoji: '🌋', color: 'var(--gradient-warm)', videoUrl: 'https://www.w3schools.com/html/mov_bbb.mp4' },
-  { title: 'Color Mixing', emoji: '🎨', color: 'var(--gradient-sunset)', videoUrl: 'https://www.w3schools.com/html/movie.mp4' },
-  { title: 'Build a Robot', emoji: '🤖', color: 'var(--gradient-ocean)', videoUrl: 'https://www.w3schools.com/html/mov_bbb.mp4' },
+const testimonials = [
+  { name: 'Sneha P., Pune', role: 'Parent', emoji: '👩', quote: 'माझ्या मुलाने पहिल्यांदाच इतका वेळ फोन विसरला. Chitrakatham ची कथा ऐकत तो तास तास बसला!', stars: 5 },
+  { name: 'Rahul M., Parent', role: 'Parent', emoji: '👨', quote: 'The workshops brought back memories of my own childhood. My daughter now asks me to tell her folk stories every night.', stars: 5 },
+  { name: 'Aarav, age 8', role: 'Student', emoji: '🧒', quote: 'I love the Warli art workshop! I made a painting of our family and my teacher put it on the wall!', stars: 5 },
+  { name: 'Priya K., Mumbai', role: 'Parent', emoji: '👩', quote: 'Screen-free and genuinely enriching. The audio stories in Marathi made our evening routine something we all look forward to.', stars: 5 },
+  { name: 'Meera, age 7', role: 'Student', emoji: '👧', quote: 'The peacock story is my favourite! I drew a peacock after listening to it 🦚', stars: 5 },
 ]
+
+// ─── Hooks ───────────────────────────────────────────────────────────────────
 
 function useScrollReveal() {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const observer = new IntersectionObserver(
       (entries) => entries.forEach((e) => { if (e.isIntersecting) e.target.classList.add('visible') }),
-      { threshold: 0.08, rootMargin: '0px 0px -50px 0px' }
+      { threshold: 0.07, rootMargin: '0px 0px -40px 0px' }
     )
     const el = ref.current
     if (el) el.querySelectorAll('.reveal, .reveal-left, .reveal-right').forEach((c) => observer.observe(c))
@@ -40,516 +116,862 @@ function useScrollReveal() {
   return ref
 }
 
+// ─── App ─────────────────────────────────────────────────────────────────────
+
 function App() {
   const [menuOpen, setMenuOpen] = useState(false)
-  const [playingVideo, setPlayingVideo] = useState<number | null>(null)
-  const [activeTab, setActiveTab] = useState<'books' | 'audio' | 'video'>('books')
-  const [modalOpen, setModalOpen] = useState(false)
-  const [audiomodalOpen, setAudioModalOpen] = useState(false)
-
-  const [toast, setToast] = useState(false)
+  const [langFilter, setLangFilter] = useState<LangFilter>('All')
+  const [carouselIdx, setCarouselIdx] = useState(0)
+  const [regOpen, setRegOpen] = useState(false)
+  const [contactOpen, setContactOpen] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
-  const formRef = useRef<HTMLFormElement | null>(null)
-  const audioformRef = useRef<HTMLFormElement | null>(null)
+  const [scrolled, setScrolled] = useState(false)
 
+  // ── Firestore audio stories ──
+  const [audioStories, setAudioStories] = useState<FirestoreAudio[]>([])
+  const [audioLoading, setAudioLoading] = useState(true)
+
+  const regFormRef = useRef<HTMLFormElement>(null)
+  const contactFormRef = useRef<HTMLFormElement>(null)
   const containerRef = useScrollReveal()
   const { signInWithGoogle, user } = useAuth()
 
-  const openModal = () => setModalOpen(true)
-  const closeModal = () => setModalOpen(false)
-  const openAudioModal = () => setAudioModalOpen(true)
-  const closeAudioModal = () => setAudioModalOpen(false)
+  // Fetch audio stories from Firestore
+  useEffect(() => {
+    const fetchAudio = async () => {
+      try {
+        const snap = await getDocs(collection(db, 'audiocollection'))
+        const docs = snap.docs.map((d) => ({
+          id: d.id,
+          language: d.data().language ?? '',
+          imageUrl: d.data().imageUrl ?? '',
+          mp3soundUrl: d.data().mp3soundUrl ?? '',
+        })) as FirestoreAudio[]
+        setAudioStories(docs)
+      } catch (err) {
+        console.error('Failed to fetch audio stories:', err)
+      } finally {
+        setAudioLoading(false)
+      }
+    }
+    fetchAudio()
+  }, [])
 
-  const handleSubmitAudio = async (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setSubmitting(true);
+  // Header shadow on scroll
+  useEffect(() => {
+    const handler = () => setScrolled(window.scrollY > 20)
+    window.addEventListener('scroll', handler, { passive: true })
+    return () => window.removeEventListener('scroll', handler)
+  }, [])
 
-    // 1. Extract values from the form fields using FormData
-    const formData = new FormData(e.currentTarget);
-    const imageUrl = formData.get('image_url');
-    const audioName = formData.get('audio_name'); // mapped from your form
-    const audioUrl = formData.get('audio_url');   // mapped from your form
+  // Auto-advance carousel
+  useEffect(() => {
+    const t = setInterval(() => setCarouselIdx((i) => (i + 1) % activities.length), 4000)
+    return () => clearInterval(t)
+  }, [])
 
+  const showToast = useCallback((msg: string) => {
+    setToast(msg)
+    setTimeout(() => setToast(null), 4000)
+  }, [])
+
+  const closeReg = () => setRegOpen(false)
+  const closeContact = () => setContactOpen(false)
+
+  // ── Registration submit ──
+  const handleRegSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (submitting || !regFormRef.current) return
+    setSubmitting(true)
+    const fd = new FormData(regFormRef.current)
     try {
-      // 2. Add the document to Firestore
-      await addDoc(collection(db, 'audiocollection'), {
-        language: audioName, // Storing "Audio Name" as language (or change to audioName if preferred)
-        imageUrl: imageUrl,
-        mp3soundUrl: audioUrl,
-        createdAt: new Date(),
-      });
-
-      // 3. Success handling
-      alert('Audio successfully added!');
-      audioformRef.current?.reset(); // Clear the form
-      closeModal();             // Close the modal
-    } catch (error) {
-      console.error('Error writing to Firestore:', error);
-      alert('Something went wrong. Please try again.');
+      await addDoc(collection(db, 'registrations'), {
+        parentName: fd.get('parent_name'),
+        childName: fd.get('child_name'),
+        childAge: Number(fd.get('child_age')),
+        contactNumber: fd.get('contact_number'),
+        email: fd.get('email'),
+        activity: fd.get('activity'),
+        submittedAt: serverTimestamp(),
+      })
+      closeReg()
+      regFormRef.current.reset()
+      showToast('🎉 Registration received! We will contact you shortly.')
+    } catch {
+      showToast('Something went wrong. Please try again.')
     } finally {
-      setSubmitting(false);
+      setSubmitting(false)
     }
-  };
+  }
 
-  const handleSubmitn = async (e: React.SubmitEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (submitting) return;
-
-    setSubmitting(true);
-    if (!formRef.current) {
-      return
-    }
-    // Read the values from the form inputs using FormData
-    const formData = new FormData(formRef.current);
-
-    const submissionData = {
-      toEmail: formData.get("to_email"),
-      parentName: formData.get("parent_name"),
-      childName: formData.get("child_name"),
-      childAge: Number(formData.get("child_age")), // Store as a number
-      contactNumber: formData.get("contact_number"),
-      email: formData.get("email"),
-      submittedAt: serverTimestamp(), // Adds a reliable server timestamp
-    };
-
+  // ── Contact submit ──
+  const handleContactSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (submitting || !contactFormRef.current) return
+    setSubmitting(true)
+    const fd = new FormData(contactFormRef.current)
     try {
-      // Add data to a collection named "registrations" (Firestore will auto-create this)
-      const docRef = await addDoc(collection(db, "registrations"), submissionData);
-      console.log("Document successfully written with ID: ", docRef.id);
-
-      setToast(true);
-      setTimeout(() => setToast(false), 4000);
-      closeModal();
-      formRef.current?.reset(); // Reset form fields
-    } catch (error) {
-      console.error("Error saving submission to Firestore: ", error);
+      await addDoc(collection(db, 'contactMessages'), {
+        name: fd.get('name'),
+        email: fd.get('email'),
+        phone: fd.get('phone'),
+        message: fd.get('message'),
+        submittedAt: serverTimestamp(),
+      })
+      closeContact()
+      contactFormRef.current.reset()
+      showToast('✅ Message sent! We will get back to you soon.')
+    } catch {
+      showToast('Something went wrong. Please try again.')
     } finally {
-      setSubmitting(false);
+      setSubmitting(false)
     }
-  };
+  }
 
-  // const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
-  //   e.preventDefault()
-  //   if (!formRef.current) return
-  //   setSubmitting(true)
+  const filteredStories = langFilter === 'All'
+    ? audioStories
+    : audioStories.filter((s) => s.language === langFilter)
 
-  //   try {
-  //     await emailjs.sendForm(
-  //       'service_xulz8ne',    // Replace with your EmailJS service ID
-  //       'template_y84lwfc',   // Replace with your EmailJS template ID
-  //       formRef.current,
-  //       '3XGVP3LWDiocwCKSd'      // Replace with your EmailJS public key
-  //     )
-  //     closeModal()
-  //     setToast(true)
-  //     setTimeout(() => setToast(false), 4000)
-  //     formRef.current.reset()
-  //   } catch {
-  //     alert('Something went wrong. Please try again.')
-  //   } finally {
-  //     setSubmitting(false)
-  //   }
-  // }
+  // ─── Render ───────────────────────────────────────────────────────────────
 
   return (
     <div ref={containerRef} className="app">
-      {/* Floating shapes background */}
-      <div className="bg-shapes">
-        <div className="shape shape-1" />
-        <div className="shape shape-2" />
-        <div className="shape shape-3" />
-        <div className="shape shape-4" />
-        <div className="shape shape-5" />
+
+      {/* ── Decorative background ── */}
+      <div className="bg-deco" aria-hidden="true">
+        <div className="deco-blob deco-1" />
+        <div className="deco-blob deco-2" />
+        <div className="deco-blob deco-3" />
       </div>
 
-      {/* Header - pill shaped floating */}
-      <header className="header">
-        <div className="header-pill">
-          <div className="logo">
-            <span className="logo-blob" />
-            <span className="logo-name">ChitraKatham</span>
-          </div>
-          <nav className={`nav ${menuOpen ? 'nav-open' : ''}`}>
-            <a href="#library" onClick={() => { setMenuOpen(false); signInWithGoogle(); }} style={{ textDecorationLine: "underline" }}>Sign In With Google</a>
-            <a href="#library" onClick={() => setMenuOpen(false)}>Explore</a>
+      {/* ════════════════════════════════════════════
+          HEADER
+      ════════════════════════════════════════════ */}
+      <header className={`header ${scrolled ? 'header-scrolled' : ''}`} role="banner">
+        <div className="header-inner">
+          {/* Logo */}
+          <a href="#home" className="logo" aria-label="Chitrakatham home">
+            <span className="logo-icon" aria-hidden="true">📖</span>
+            <span className="logo-name">Chitrakatham</span>
+          </a>
+
+          {/* Desktop nav */}
+          <nav className={`nav ${menuOpen ? 'nav-open' : ''}`} aria-label="Main navigation">
+            <a href="#home" onClick={() => setMenuOpen(false)}>Home</a>
+            <a href="#stories" onClick={() => setMenuOpen(false)}>Stories</a>
+            <a href="#workshops" onClick={() => setMenuOpen(false)}>Workshops</a>
             <a href="#about" onClick={() => setMenuOpen(false)}>About</a>
-            <a href="#" className="nav-cta" onClick={(e) => {
-              e.preventDefault()
-              setMenuOpen(false)
-              openModal()
-            }}>Join Free ✦</a>
-            <a href="#" className="nav-cta" onClick={(e) => {
-              e.preventDefault()
-              setMenuOpen(false)
-              openAudioModal()
-            }}>Add audio ✦</a>
+            <a href="#contact" onClick={() => setMenuOpen(false)}>Contact</a>
+            {user
+              ? <span className="nav-user">👋 {user.displayName?.split(' ')[0]}</span>
+              : <button className="btn-ghost-sm" onClick={signInWithGoogle}>Sign In</button>
+            }
+            <button
+              className="btn-fire-sm"
+              onClick={() => { setMenuOpen(false); setRegOpen(true) }}
+              aria-label="Register now"
+            >
+              Register Now ✦
+            </button>
           </nav>
-          <button className="menu-toggle" aria-label="Menu" onClick={() => setMenuOpen(!menuOpen)}>
-            <span className={`hamburger ${menuOpen ? 'open' : ''}`} />
+
+          <button
+            className={`menu-toggle ${menuOpen ? 'open' : ''}`}
+            onClick={() => setMenuOpen(!menuOpen)}
+            aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+            aria-expanded={menuOpen}
+          >
+            <span className="bar" />
+            <span className="bar" />
+            <span className="bar" />
           </button>
         </div>
       </header>
 
-      {/* Hero - split layout with 3D cards */}
-      <section className="hero reveal">
-        <div className="hero-left">
-          <span>{user ? `Welcome, ${user.displayName}!` : ''}</span>
-          <span className="hero-chip">🎓 Trusted by 10,000+ families</span>
-          <h1>Where Curious Minds<br /><span className="hero-highlight">Come Alive</span></h1>
-          <p>Stories, sounds, and videos that make kids fall in love with learning. Designed for little explorers and busy parents.</p>
-          <div className="hero-actions">
-            <a href="#register" className="btn-primary">Start Free →</a>
-            <a href="#library" className="btn-secondary">
-              <span className="btn-play">▶</span> Watch Demo
-            </a>
-          </div>
-          <div className="hero-avatars">
-            <div className="avatar-stack">
-              <span className="avatar">👧</span>
-              <span className="avatar">👦</span>
-              <span className="avatar">👩</span>
-              <span className="avatar">👨</span>
+      {/* ════════════════════════════════════════════
+          HERO
+      ════════════════════════════════════════════ */}
+      <section id="home" className="hero reveal" aria-labelledby="hero-heading">
+        <div className="hero-inner">
+          <div className="hero-left">
+            <span className="badge badge-warm">🌼 Stories · Art · Culture</span>
+            <h1 id="hero-heading">
+              Where Every Child<br />
+              <span className="hero-gradient">Finds Their Story</span>
+            </h1>
+            <p className="hero-sub">
+              Chitrakatham nurtures imagination, emotional bonding, and cultural
+              connection through stories, art, and audio experiences — designed for
+              children and the families who love them.
+            </p>
+            <div className="hero-actions">
+              <button className="btn-fire" onClick={() => setRegOpen(true)}>
+                Register Now →
+              </button>
+              <a href="#workshops" className="btn-outline">
+                Explore Sessions
+              </a>
+              <a
+                href="https://wa.me/919999999999?text=Hi%2C%20I%20want%20to%20know%20more%20about%20Chitrakatham"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-whatsapp"
+                aria-label="Chat on WhatsApp"
+              >
+                <span aria-hidden="true">💬</span> WhatsApp
+              </a>
             </div>
-            <span className="avatar-text">Join 10K+ happy learners</span>
+            <div className="hero-trust">
+              <div className="trust-avatars" aria-label="Family avatars">
+                {['👩', '👨', '👧', '🧒', '👶'].map((e, i) => (
+                  <span key={i} className="trust-avatar">{e}</span>
+                ))}
+              </div>
+              <p>Trusted by <strong>500+</strong> families in Pune</p>
+            </div>
+          </div>
+
+          {/* Hero visual – floating cards */}
+          <div className="hero-visual" aria-hidden="true">
+            <div className="hero-ring" />
+            <div className="hero-card-main">
+              <span className="hcm-emoji">🪔</span>
+              <h3>Stories Come Alive</h3>
+              <p>Marathi · Hindi · English</p>
+              <div className="hcm-langs">
+                <span>मराठी</span><span>हिन्दी</span><span>English</span>
+              </div>
+            </div>
+            <div className="hfcard hfc-a">🎨 Art Workshops</div>
+            <div className="hfcard hfc-b">🎧 Audio Stories</div>
+            <div className="hfcard hfc-c">📖 Folk Tales</div>
           </div>
         </div>
-        <div className="hero-right">
-          <div className="hero-card-stack">
-            <div className="hero-float-card hfc-1">
-              <span>🚀</span>
-              <p>Space Adventures</p>
-            </div>
-            <div className="hero-float-card hfc-2">
-              <span>🎧</span>
-              <p>Audio Stories</p>
-            </div>
-            <div className="hero-float-card hfc-3">
-              <span>🎬</span>
-              <p>Video Lessons</p>
-            </div>
-            <div className="hero-main-card">
-              <div className="hmc-top">
-                <span className="hmc-emoji">📚</span>
-                <span className="hmc-badge">NEW</span>
-              </div>
-              <h3>500+ Adventures Await</h3>
-              <p>Books, audio & video</p>
-              <div className="hmc-bar">
-                <div className="hmc-progress" />
-              </div>
-            </div>
-          </div>
+
+        {/* Warli-inspired decorative dots row */}
+        <div className="hero-dots" aria-hidden="true">
+          {Array.from({ length: 14 }).map((_, i) => <span key={i} className="dot" />)}
         </div>
       </section>
 
-      {/* Marquee - scrolling logos/badges */}
-      <div className="marquee reveal">
+      {/* ════════════════════════════════════════════
+          MARQUEE
+      ════════════════════════════════════════════ */}
+      <div className="marquee" aria-hidden="true">
         <div className="marquee-track">
-          <span>⭐ Fun Learning</span>
-          <span>🎨 Creative</span>
-          <span>🧠 Smart</span>
-          <span>🌈 Colorful</span>
-          <span>🎵 Musical</span>
-          <span>🔬 Scientific</span>
-          <span>📖 Stories</span>
-          <span>🎮 Interactive</span>
-          <span>⭐ Fun Learning</span>
-          <span>🎨 Creative</span>
-          <span>🧠 Smart</span>
-          <span>🌈 Colorful</span>
-          <span>🎵 Musical</span>
-          <span>🔬 Scientific</span>
-          <span>📖 Stories</span>
-          <span>🎮 Interactive</span>
+          {['🪔 Folk Tales', '🎨 Warli Art', '🎵 Rhymes', '📖 Marathi Stories',
+            '🦚 Indian Culture', '🌿 Screen-Free Fun', '🧒 Kids 3–14', '💛 Parent Bonding',
+            '🪔 Folk Tales', '🎨 Warli Art', '🎵 Rhymes', '📖 Marathi Stories',
+            '🦚 Indian Culture', '🌿 Screen-Free Fun', '🧒 Kids 3–14', '💛 Parent Bonding',
+          ].map((t, i) => <span key={i}>{t}</span>)}
         </div>
       </div>
 
-      {/* Library - tabbed interface */}
-      <section id="library" className="section">
+      {/* ════════════════════════════════════════════
+          ACTIVITIES CAROUSEL
+      ════════════════════════════════════════════ */}
+      <section className="section" aria-labelledby="activities-heading">
         <div className="section-inner">
-          <div className="reveal">
-            <span className="section-chip">📚 Content Library</span>
-            <h2 className="section-title">Pick Your Adventure</h2>
-            <p className="section-sub">Hundreds of stories across every format</p>
+          <div className="reveal section-header">
+            <span className="badge badge-fire">📸 Our Activities</span>
+            <h2 id="activities-heading">Moments from Our Sessions</h2>
+            <p className="section-sub">A glimpse into the creative world we build together</p>
           </div>
 
-          <div className="tabs reveal">
-            <button className={`tab ${activeTab === 'books' ? 'tab-active' : ''}`} onClick={() => setActiveTab('books')}>
-              📖 Books
-            </button>
-            <button className={`tab ${activeTab === 'audio' ? 'tab-active' : ''}`} onClick={() => setActiveTab('audio')}>
-              🎧 Audio
-            </button>
-            <button className={`tab ${activeTab === 'video' ? 'tab-active' : ''}`} onClick={() => setActiveTab('video')}>
-              🎬 Video
-            </button>
+          <div className="carousel reveal" role="region" aria-label="Activity photos carousel">
+            {/* Main slide */}
+            <div className="carousel-stage">
+              {activities.map((act, i) => (
+                <div
+                  key={i}
+                  className={`carousel-slide ${i === carouselIdx ? 'slide-active' : i === (carouselIdx - 1 + activities.length) % activities.length ? 'slide-prev' : 'slide-next'}`}
+                  aria-hidden={i !== carouselIdx}
+                >
+                  <img src={act.img} alt={act.title} className="carousel-img" />
+                  <div className="carousel-overlay">
+                    <span className="carousel-tag">{act.tag} · {act.age}</span>
+                    <h3>{act.title}</h3>
+                    <p>{act.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Controls */}
+            <button
+              className="carousel-btn carousel-prev"
+              onClick={() => setCarouselIdx((i) => (i - 1 + activities.length) % activities.length)}
+              aria-label="Previous activity"
+            >‹</button>
+            <button
+              className="carousel-btn carousel-next"
+              onClick={() => setCarouselIdx((i) => (i + 1) % activities.length)}
+              aria-label="Next activity"
+            >›</button>
+
+            {/* Dots */}
+            <div className="carousel-dots" role="tablist" aria-label="Carousel navigation">
+              {activities.map((_, i) => (
+                <button
+                  key={i}
+                  role="tab"
+                  aria-selected={i === carouselIdx}
+                  aria-label={`Go to slide ${i + 1}`}
+                  className={`cdot ${i === carouselIdx ? 'cdot-active' : ''}`}
+                  onClick={() => setCarouselIdx(i)}
+                />
+              ))}
+            </div>
           </div>
 
-          {activeTab === 'books' && (
-            <div className="content-grid reveal">
-              {ebooks.map((book, i) => (
-                <div key={i} className="content-card">
-                  <div className="cc-visual" style={{ background: book.color }}>
-                    <span className="cc-emoji">{book.emoji}</span>
-                  </div>
-                  <div className="cc-body">
-                    <h4>{book.title}</h4>
-                    <p>{book.description}</p>
-                    <span className="cc-tag">E-Book</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {activeTab === 'audio' && (
-            <div className="content-grid reveal">
-              {audiobooks.map((audio, i) => (
-                <div key={i} className="content-card">
-                  <div className="cc-visual" style={{ background: audio.color }}>
-                    <span className="cc-emoji">{audio.emoji}</span>
-                  </div>
-                  <div className="cc-body">
-                    <h4>{audio.title}</h4>
-                    <audio controls preload="none" className="cc-audio">
-                      <source src={audio.audioUrl} type="audio/mpeg" />
-                    </audio>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {activeTab === 'video' && (
-            <div className="content-grid reveal">
-              {videos.map((video, i) => (
-                <div key={i} className="content-card">
-                  <div className="cc-visual cc-video-visual" style={{ background: video.color }}>
-                    {playingVideo === i ? (
-                      <video controls autoPlay className="cc-video">
-                        <source src={video.videoUrl} type="video/mp4" />
-                      </video>
-                    ) : (
-                      <button className="cc-play" onClick={() => setPlayingVideo(i)}>
-                        <span className="cc-emoji">{video.emoji}</span>
-                        <span className="cc-play-btn">▶</span>
-                      </button>
-                    )}
-                  </div>
-                  <div className="cc-body">
-                    <h4>{video.title}</h4>
-                    {playingVideo === i && (
-                      <button className="cc-close" onClick={() => setPlayingVideo(null)}>Close ✕</button>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          {/* Thumbnail strip */}
+          <div className="carousel-thumbs reveal">
+            {activities.map((act, i) => (
+              <button
+                key={i}
+                className={`thumb ${i === carouselIdx ? 'thumb-active' : ''}`}
+                onClick={() => setCarouselIdx(i)}
+                aria-label={`View ${act.title}`}
+              >
+                <img src={act.img} alt={act.title} />
+                <span>{act.title}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 
-      {/* About - Bento grid */}
-      <section id="about" className="section section-dark">
+      {/* ════════════════════════════════════════════
+          AUDIO STORIES
+      ════════════════════════════════════════════ */}
+      <section id="stories" className="section section-warm" aria-labelledby="stories-heading">
         <div className="section-inner">
-          <div className="reveal">
-            <span className="section-chip chip-dark">✨ Who We Are</span>
-            <h2 className="section-title title-light">Built for Families<br />Who Love to Learn</h2>
+          <div className="reveal section-header">
+            <span className="badge badge-fire">🎧 Audio Stories</span>
+            <h2 id="stories-heading">Stories for Every Little Ear</h2>
+            <p className="section-sub">
+              Marathi, Hindi &amp; English tales — carefully chosen to spark imagination and cultural pride.
+            </p>
           </div>
-          <div className="bento reveal">
-            <div className="bento-card bento-large">
-              <span className="bento-emoji">🌍</span>
-              <h3>Our Story</h3>
-              <p>Chitrakatham is a storytelling and creative learning platform for children, focused on
-                nurturing imagination, emotional bonding, and cultural connection through stories, art, and
-                audio experiences</p>
-            </div>
-            <div className="bento-card bento-stat">
-              <span className="bento-num">500+</span>
-              <span className="bento-label">E-Books</span>
-            </div>
-            <div className="bento-card bento-stat">
-              <span className="bento-num">200+</span>
-              <span className="bento-label">Audio Stories</span>
-            </div>
-            <div className="bento-card bento-vision">
-              <span className="bento-emoji">🔭</span>
-              <h3>Vision</h3>
-              <p>To create a world where children grow with stories, imagination, and emotional
-                connection—away from excessive screen dependency.</p>
-            </div>
-            <div className="bento-card bento-mission">
-              <span className="bento-emoji">🎯</span>
-              <h3>Mission</h3>
-              <p>
-                <ul>
-                  <li>
-                    Provide meaningful storytelling experiences for children</li>
-                  <li>
-                    Strengthen parent-child bonding through stories
-                  </li>
-                  <li>
-                    Promote screen-free engagement through audio storytelling
-                  </li>
-                  <li>
-                    Encourage creativity through art, culture, and imagination
-                  </li>
-                </ul>
-              </p>
 
+          {/* Language filter */}
+          <div className="filter-row reveal" role="group" aria-label="Filter stories by language">
+            {langFilters.map((f) => (
+              <button
+                key={f}
+                className={`filter-btn ${langFilter === f ? 'filter-active' : ''}`}
+                onClick={() => setLangFilter(f)}
+                aria-pressed={langFilter === f}
+              >
+                {f === 'Marathi' ? '🟠' : f === 'Hindi' ? '🟢' : f === 'English' ? '🔵' : '✨'} {f}
+              </button>
+            ))}
+          </div>
+
+          {/* Loading / empty state */}
+          {audioLoading && (
+            <div className="audio-loading reveal">
+              <span className="audio-spinner" aria-label="Loading stories" />
+              <p>Loading stories…</p>
+            </div>
+          )}
+
+          {!audioLoading && filteredStories.length === 0 && (
+            <div className="audio-empty reveal">
+              <span>🎧</span>
+              <p>No stories found for this language yet. Check back soon!</p>
+            </div>
+          )}
+
+          <div className="story-grid reveal">
+            {filteredStories.map((s) => (
+              <article key={s.id} className="story-card" aria-label={s.language}>
+                {/* Cover image */}
+                <div className="story-visual story-visual-img">
+                  {s.imageUrl ? (
+                    <img src={s.imageUrl} alt={s.language} className="story-cover-img" />
+                  ) : (
+                    <div className="story-visual-fallback" style={{ background: 'var(--grad-fire)' }}>
+                      <span className="story-emoji" aria-hidden="true">🎧</span>
+                    </div>
+                  )}
+                  <span className="story-lang-badge">{s.language}</span>
+                </div>
+
+                {/* Body */}
+                <div className="story-body">
+                  <h3>{s.language}</h3>
+
+                  {/* Native HTML audio player */}
+                  <audio
+                    controls
+                    preload="none"
+                    className="story-audio"
+                    aria-label={`Play ${s.language} story`}
+                  >
+                    <source src={s.mp3soundUrl} type="audio/mpeg" />
+                    Your browser does not support audio playback.
+                  </audio>
+                </div>
+              </article>
+            ))}
+          </div>
+
+          <div className="reveal stories-cta">
+            <p>Enjoying the stories? Register to stay updated on new additions!</p>
+            <button className="btn-fire" onClick={() => setRegOpen(true)}>Register Your Interest →</button>
+          </div>
+        </div>
+      </section>
+
+      {/* ════════════════════════════════════════════
+          WORKSHOPS
+      ════════════════════════════════════════════ */}
+      <section id="workshops" className="section" aria-labelledby="workshops-heading">
+        <div className="section-inner">
+          <div className="reveal section-header">
+            <span className="badge badge-forest">🌿 Workshops &amp; Activities</span>
+            <h2 id="workshops-heading">Join Us for Something Special</h2>
+            <p className="section-sub">
+              Hands-on sessions designed to build creativity, culture, and parent–child connection.
+            </p>
+          </div>
+
+          <div className="workshop-grid">
+            {workshops.map((w, i) => (
+              <article
+                key={i}
+                className={`workshop-card reveal ${w.type === 'Past Highlight' ? 'workshop-past' : ''}`}
+                aria-label={w.title}
+                style={{ '--card-grad': w.color } as React.CSSProperties}
+              >
+                <div className="wc-top">
+                  <div className="wc-icon" style={{ background: w.color }}>{w.emoji}</div>
+                  <span className={`wc-badge ${w.type === 'Upcoming' ? 'badge-upcoming' : 'badge-past'}`}>
+                    {w.type}
+                  </span>
+                </div>
+                <h3>{w.title}</h3>
+                <div className="wc-info">
+                  <span>📅 {w.date}</span>
+                  <span>⏰ {w.time}</span>
+                  <span>👶 Age: {w.age}</span>
+                  <span className={w.seats === 'Completed' ? 'seats-full' : 'seats-open'}>
+                    {w.seats === 'Completed' ? '✅ Completed' : `🎟 ${w.seats}`}
+                  </span>
+                </div>
+                <ul className="wc-benefits">
+                  {w.benefits.map((b, j) => <li key={j}><span aria-hidden="true">✦</span> {b}</li>)}
+                </ul>
+                {w.type === 'Upcoming' && (
+                  <button
+                    className="btn-fire wc-cta"
+                    onClick={() => setRegOpen(true)}
+                    aria-label={`Register for ${w.title}`}
+                  >
+                    Book Your Spot →
+                  </button>
+                )}
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ════════════════════════════════════════════
+          ABOUT / VISION / MISSION
+      ════════════════════════════════════════════ */}
+      <section id="about" className="section section-dark" aria-labelledby="about-heading">
+        <div className="section-inner">
+          <div className="reveal section-header">
+            <span className="badge badge-light">✨ Who We Are</span>
+            <h2 id="about-heading" className="title-light">Rooted in Stories,<br />Growing with Children</h2>
+          </div>
+
+          <div className="about-bento reveal">
+            {/* Story card */}
+            <div className="ab-card ab-large">
+              <span className="ab-icon">🌍</span>
+              <h3>Our Story</h3>
+              <p>
+                Chitrakatham was born from a simple belief — that every child deserves to grow up hearing
+                stories that carry culture, emotion, and wonder. We bring together folk art, audio storytelling,
+                and creative workshops to create experiences that are screen-free, meaningful, and deeply rooted
+                in the Indian tradition.
+              </p>
+            </div>
+            {/* Stats */}
+            <div className="ab-card ab-stat">
+              <span className="ab-num">500+</span>
+              <span className="ab-label">Families</span>
+            </div>
+            <div className="ab-card ab-stat">
+              <span className="ab-num">30+</span>
+              <span className="ab-label">Workshops Done</span>
+            </div>
+            {/* Vision */}
+            <div className="ab-card ab-wide">
+              <span className="ab-icon">🔭</span>
+              <h3>Vision</h3>
+              <p>
+                To create a world where children grow with stories, imagination, and emotional
+                connection — away from excessive screen dependency.
+              </p>
+            </div>
+            {/* Mission */}
+            <div className="ab-card ab-mission">
+              <span className="ab-icon">🎯</span>
+              <h3>Mission</h3>
+              <ul className="mission-list">
+                <li><span>🌸</span> Provide meaningful storytelling experiences for children</li>
+                <li><span>💛</span> Strengthen parent–child bonding through stories</li>
+                <li><span>🎧</span> Promote screen-free engagement via audio storytelling</li>
+                <li><span>🎨</span> Encourage creativity through art, culture &amp; imagination</li>
+              </ul>
             </div>
           </div>
         </div>
-      </section >
+      </section>
 
-      {/* Founder */}
-      < section className="section" >
+      {/* ════════════════════════════════════════════
+          FOUNDER
+      ════════════════════════════════════════════ */}
+      <section className="section" aria-labelledby="founder-heading">
         <div className="section-inner">
-          <div className="founder-section reveal">
+          <div className="founder-section">
             <div className="founder-img reveal-left">
-              <div className="founder-blob" ><img src={founder} alt='founder' /></div>
-
-            </div>
-            <div className="founder-text reveal-right">
-              <span className="section-chip">👋 The Founder</span>
-              <h2>Meet Dev K</h2>
-
-              <p className="founder-role">Founder & Chief Learning Officer</p>
-              <p>A teacher at heart who couldn't stop thinking — "What if learning felt like Saturday morning cartoons?" So she built ChitraKatha. Today, 10,000+ families use it daily.</p>
-              <div className="founder-quote">
-                <p>"Every child is brilliant. They just need the right spark."</p>
+              <div className="founder-blob">
+                <img src={founder} alt="Dev K, Co-Founder of Chitrakatham" />
+              </div>
+              <div className="founder-tag">
+                <span>Co-Founder</span>
+                <strong>Dev K</strong>
               </div>
             </div>
+
+            <div className="founder-content reveal-right">
+              <span className="badge badge-fire">👋 The Founder</span>
+              <h2 id="founder-heading">Meet Dev K</h2>
+              <p className="founder-role">Co-Founder &amp; Chief Storytelling Officer</p>
+              <p>
+                Dev K is a storyteller, educator, and culture enthusiast who believes every child's imagination
+                is a universe waiting to be explored. Based in Pune's Sinhagad area, Dev founded Chitrakatham
+                to bridge the gap between screen dependency and meaningful creative engagement.
+              </p>
+              <p style={{ marginTop: '12px' }}>
+                With roots in Indian folk traditions and a passion for child development, Dev has designed
+                every session to feel less like a class and more like a journey into a living story.
+              </p>
+              <blockquote className="founder-quote">
+                "When a child hears a story told with love, something inside them awakens — a sense of wonder
+                that no screen can replace."
+              </blockquote>
+            </div>
           </div>
         </div>
-      </section >
+      </section>
 
-      {/* Testimonials - horizontal scroll */}
-      < section className="section section-dark" >
+      {/* ════════════════════════════════════════════
+          TESTIMONIALS
+      ════════════════════════════════════════════ */}
+      <section className="section section-warm" aria-labelledby="testi-heading">
         <div className="section-inner">
-          <div className="reveal">
-            <span className="section-chip chip-dark">💬 Reviews</span>
-            <h2 className="section-title title-light">Loved by Kids & Parents</h2>
+          <div className="reveal section-header">
+            <span className="badge badge-fire">💛 Testimonials</span>
+            <h2 id="testi-heading">Words from Our Families</h2>
           </div>
-          <div className="testi-scroll reveal">
-            <div className="testi-card testi-kid">
-              <div className="testi-top"><span>🧒</span><span className="testi-stars">★★★★★</span></div>
-              <p>"I learned all the planets in ONE DAY! The rocket game is SO fun!"</p>
-              <footer>Tommy, age 7</footer>
+          <div className="testi-scroll reveal" role="list">
+            {testimonials.map((t, i) => (
+              <article key={i} className="testi-card" role="listitem" aria-label={`Testimonial from ${t.name}`}>
+                <div className="testi-top">
+                  <span className="testi-avatar" aria-hidden="true">{t.emoji}</span>
+                  <span className="testi-stars" aria-label={`${t.stars} stars`}>
+                    {'★'.repeat(t.stars)}
+                  </span>
+                </div>
+                <p>"{t.quote}"</p>
+                <footer>
+                  <strong>{t.name}</strong>
+                  <span>{t.role}</span>
+                </footer>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ════════════════════════════════════════════
+          CONTACT
+      ════════════════════════════════════════════ */}
+      <section id="contact" className="section" aria-labelledby="contact-heading">
+        <div className="section-inner">
+          <div className="reveal section-header">
+            <span className="badge badge-fire">📞 Get in Touch</span>
+            <h2 id="contact-heading">We'd Love to Hear from You</h2>
+            <p className="section-sub">Reach out for sessions, workshops, or just to say hello!</p>
+          </div>
+
+          <div className="contact-grid reveal">
+            {/* Info cards */}
+            <div className="contact-info">
+              <a href="tel:+919999999999" className="contact-card" aria-label="Call us">
+                <span className="cc-icon">📞</span>
+                <div>
+                  <strong>Phone</strong>
+                  <span>+91 99999 99999</span>
+                </div>
+              </a>
+              <a
+                href="https://wa.me/919999999999?text=Hi%2C%20I%20want%20to%20know%20more%20about%20Chitrakatham"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="contact-card contact-whatsapp"
+                aria-label="Chat on WhatsApp"
+              >
+                <span className="cc-icon">💬</span>
+                <div>
+                  <strong>WhatsApp</strong>
+                  <span>Chat with us directly</span>
+                </div>
+              </a>
+              <a href="mailto:hello@chitrakatham.in" className="contact-card" aria-label="Email us">
+                <span className="cc-icon">✉️</span>
+                <div>
+                  <strong>Email</strong>
+                  <span>hello@chitrakatham.in</span>
+                </div>
+              </a>
+              <div className="contact-card" aria-label="Our location">
+                <span className="cc-icon">📍</span>
+                <div>
+                  <strong>Location</strong>
+                  <span>Pune – Sinhagad Area, Maharashtra</span>
+                </div>
+              </div>
             </div>
-            <div className="testi-card testi-parent">
-              <div className="testi-top"><span>👩</span><span className="testi-stars">★★★★★</span></div>
-              <p>"No more arguing about screen time. This is the only app I feel good about."</p>
-              <footer>Sarah K., parent</footer>
-            </div>
-            <div className="testi-card testi-kid">
-              <div className="testi-top"><span>👧</span><span className="testi-stars">★★★★★</span></div>
-              <p>"I listen to the pirate stories every single night. ARRR!"</p>
-              <footer>Maya, age 9</footer>
-            </div>
-            <div className="testi-card testi-parent">
-              <div className="testi-top"><span>👨</span><span className="testi-stars">★★★★★</span></div>
-              <p>"Beautifully designed, genuinely educational. Rare combo."</p>
-              <footer>David R., parent</footer>
+
+            {/* Contact form */}
+            <div className="contact-form-wrap">
+              <h3>Send Us a Message</h3>
+              <form
+                ref={contactFormRef}
+                onSubmit={handleContactSubmit}
+                className="modal-form"
+                aria-label="Contact form"
+              >
+                <div className="form-row">
+                  <div className="form-group">
+                    <label htmlFor="contact-name">Your Name</label>
+                    <input id="contact-name" type="text" name="name" required placeholder="e.g. Sneha Patil" />
+                  </div>
+                  <div className="form-group">
+                    <label htmlFor="contact-email">Email</label>
+                    <input id="contact-email" type="email" name="email" required placeholder="e.g. sneha@email.com" />
+                  </div>
+                </div>
+                <div className="form-group">
+                  <label htmlFor="contact-phone">Phone / WhatsApp</label>
+                  <input id="contact-phone" type="tel" name="phone" placeholder="e.g. +91 98765 43210" />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="contact-msg">Message</label>
+                  <textarea
+                    id="contact-msg"
+                    name="message"
+                    required
+                    rows={4}
+                    placeholder="Tell us how we can help…"
+                  />
+                </div>
+                <button type="submit" className="btn-fire modal-submit" disabled={submitting}>
+                  {submitting ? 'Sending…' : 'Send Message →'}
+                </button>
+              </form>
             </div>
           </div>
         </div>
-      </section >
+      </section>
 
-      {/* CTA */}
-      < section className="cta-section reveal" >
+      {/* ════════════════════════════════════════════
+          CTA BANNER
+      ════════════════════════════════════════════ */}
+      <section className="cta-banner reveal" aria-labelledby="cta-heading">
         <div className="cta-inner">
-          <h2>Ready to Spark Some Curiosity?</h2>
-          <p>Free trial. No credit card. Just pure learning joy.</p>
-          <a href="#register" className="btn-primary btn-large">Get Started Free →</a>
+          <div className="cta-deco" aria-hidden="true">
+            {['🪔', '🎨', '📖', '🦚', '🌸', '🎵'].map((e, i) => (
+              <span key={i} className="cta-float-emoji">{e}</span>
+            ))}
+          </div>
+          <h2 id="cta-heading">Ready to Begin the Story?</h2>
+          <p>Join 500+ families who are growing with Chitrakatham</p>
+          <div className="cta-actions">
+            <button className="btn-fire btn-large" onClick={() => setRegOpen(true)}>
+              Register Now →
+            </button>
+            <a
+              href="https://wa.me/919999999999?text=Hi%2C%20I%20want%20to%20register%20for%20Chitrakatham"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-whatsapp btn-large"
+            >
+              💬 WhatsApp Us
+            </a>
+          </div>
         </div>
-      </section >
+      </section>
 
-      {/* Footer */}
-      < footer className="site-footer" >
+      {/* ════════════════════════════════════════════
+          FOOTER
+      ════════════════════════════════════════════ */}
+      <footer className="site-footer" role="contentinfo">
         <div className="footer-inner">
           <div className="footer-brand">
-            <span className="logo-blob" />
-            <span className="logo-name">ChitraKatha</span>
+            <span className="logo-icon" aria-hidden="true">📖</span>
+            <span className="logo-name">Chitrakatham</span>
           </div>
-          <p>© 2026 ChitraKatha. Learning should feel like magic. ✦</p>
+          <div className="footer-links">
+            <a href="#home">Home</a>
+            <a href="#stories">Stories</a>
+            <a href="#workshops">Workshops</a>
+            <a href="#about">About</a>
+            <a href="#contact">Contact</a>
+          </div>
+          <p className="footer-copy">
+            © 2026 Chitrakatham. Built with ❤️ for the curious minds of India.
+          </p>
         </div>
-      </footer >
-      {/* Registration Modal */}
-      {modalOpen && (
-        <div className="modal-overlay" onClick={closeModal}>
+      </footer>
+
+      {/* WhatsApp floating button */}
+      <a
+        href="https://wa.me/919999999999?text=Hi%2C%20I%20want%20to%20know%20more%20about%20Chitrakatham"
+        className="whatsapp-fab"
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Chat on WhatsApp"
+      >
+        💬
+      </a>
+
+      {/* ════════════════════════════════════════════
+          REGISTRATION MODAL
+      ════════════════════════════════════════════ */}
+      {regOpen && (
+        <div
+          className="modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="reg-title"
+          onClick={closeReg}
+        >
           <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <button className="modal-close" onClick={closeModal} aria-label="Close">✕</button>
-            <h2 className="modal-title">Join EduSpark Free ✦</h2>
-            <p className="modal-sub">Fill in the details and we'll get back to you shortly.</p>
-            <form ref={formRef} onSubmit={handleSubmitn} className="modal-form">
-              <input type="hidden" name="to_email" value="drerzee@gmail.com" />
-              <div className="form-group">
-                <label htmlFor="parent_name">Parent's Name</label>
-                <input type="text" id="parent_name" name="parent_name" required placeholder="e.g. Sarah Johnson" />
+            <button className="modal-close" onClick={closeReg} aria-label="Close registration form">✕</button>
+            <div className="modal-header">
+              <span className="modal-icon" aria-hidden="true">🪔</span>
+              <div>
+                <h2 id="reg-title">Join Chitrakatham</h2>
+                <p className="modal-sub">Fill in the details below and we'll reach out to confirm your spot.</p>
+              </div>
+            </div>
+            <form ref={regFormRef} onSubmit={handleRegSubmit} className="modal-form" aria-label="Registration form">
+              <div className="form-row">
+                <div className="form-group">
+                  <label htmlFor="parent_name">Parent's Name *</label>
+                  <input id="parent_name" type="text" name="parent_name" required placeholder="e.g. Sneha Patil" />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="child_name">Child's Name *</label>
+                  <input id="child_name" type="text" name="child_name" required placeholder="e.g. Aarav" />
+                </div>
+              </div>
+              <div className="form-row">
+                <div className="form-group">
+                  <label htmlFor="child_age">Child's Age *</label>
+                  <input id="child_age" type="number" name="child_age" required min={1} max={18} placeholder="e.g. 7" />
+                </div>
+                <div className="form-group">
+                  <label htmlFor="contact_number">Contact Number *</label>
+                  <input id="contact_number" type="tel" name="contact_number" required placeholder="+91 98765 43210" />
+                </div>
               </div>
               <div className="form-group">
-                <label htmlFor="child_name">Child's Name</label>
-                <input type="text" id="child_name" name="child_name" required placeholder="e.g. Tommy" />
+                <label htmlFor="reg_email">Email *</label>
+                <input id="reg_email" type="email" name="email" required placeholder="e.g. sneha@email.com" />
               </div>
               <div className="form-group">
-                <label htmlFor="child_age">Age of Child</label>
-                <input type="number" id="child_age" name="child_age" required min="1" max="18" placeholder="e.g. 7" />
+                <label htmlFor="activity">Activity of Interest</label>
+                <select id="activity" name="activity">
+                  <option value="">Select an activity…</option>
+                  <option value="Folk Art Workshop">🎨 Folk Art Workshop</option>
+                  <option value="Parent & Child Storytime">📖 Parent &amp; Child Storytime</option>
+                  <option value="Rhythm & Rhymes">🎵 Rhythm &amp; Rhymes</option>
+                  <option value="Audio Stories">🎧 Audio Stories</option>
+                  <option value="General Enquiry">💬 General Enquiry</option>
+                </select>
               </div>
-              <div className="form-group">
-                <label htmlFor="contact_number">Contact Number</label>
-                <input type="tel" id="contact_number" name="contact_number" required placeholder="e.g. +1 234 567 8900" />
-              </div>
-              <div className="form-group">
-                <label htmlFor="email">Email</label>
-                <input type="email" id="email" name="email" required placeholder="e.g. parent@example.com" />
-              </div>
-              <button type="submit" className="btn-primary modal-submit" disabled={submitting}>
-                {submitting ? 'Submitting...' : 'Submit'}
+              <button type="submit" className="btn-fire modal-submit" disabled={submitting}>
+                {submitting ? 'Submitting…' : 'Submit Registration ✦'}
               </button>
             </form>
           </div>
         </div>
       )}
 
-      {audiomodalOpen && (
-        <div className="modal-overlay" onClick={closeAudioModal}>
+      {/* ════════════════════════════════════════════
+          CONTACT MODAL (opens from contact card clicks on mobile)
+      ════════════════════════════════════════════ */}
+      {contactOpen && (
+        <div
+          className="modal-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="contact-modal-title"
+          onClick={closeContact}
+        >
           <div className="modal" onClick={(e) => e.stopPropagation()}>
-            <button className="modal-close" onClick={closeAudioModal} aria-label="Close">✕</button>
-            <h2 className="modal-title">Add Audio</h2>
-            <p className="modal-sub">Fill in the details and we'll get back to you shortly.</p>
-            <form ref={audioformRef} onSubmit={handleSubmitAudio} className="modal-form">
-              <input type="hidden" name="to_email" value="drerzee@gmail.com" />
+            <button className="modal-close" onClick={closeContact} aria-label="Close contact form">✕</button>
+            <div className="modal-header">
+              <span className="modal-icon" aria-hidden="true">✉️</span>
+              <div>
+                <h2 id="contact-modal-title">Send a Message</h2>
+                <p className="modal-sub">We'll get back to you within 24 hours.</p>
+              </div>
+            </div>
+            <form ref={contactFormRef} onSubmit={handleContactSubmit} className="modal-form" aria-label="Contact form">
               <div className="form-group">
-                <label htmlFor="image_url">Image URL</label>
-                <input type="text" id="image_url" name="image_url" required placeholder="e.g. https://example.com/image.jpg" />
+                <label htmlFor="cname">Name *</label>
+                <input id="cname" type="text" name="name" required placeholder="Your name" />
               </div>
               <div className="form-group">
-                <label htmlFor="child_name">Audio Name</label>
-                <input type="text" id="child_name" name="audio_name" required placeholder="e.g. Tommy" />
+                <label htmlFor="cemail">Email *</label>
+                <input id="cemail" type="email" name="email" required placeholder="Your email" />
               </div>
               <div className="form-group">
-                <label htmlFor="child_age">Audio Url</label>
-                <input type="text" id="audio_url" name="audio_url" required placeholder="e.g. https://example.com/audio.mp3" />
+                <label htmlFor="cphone">Phone</label>
+                <input id="cphone" type="tel" name="phone" placeholder="+91 98765 43210" />
               </div>
-
-              <button type="submit" className="btn-primary modal-submit" disabled={submitting}>
-                {submitting ? 'Submitting...' : 'Submit'}
+              <div className="form-group">
+                <label htmlFor="cmsg">Message *</label>
+                <textarea id="cmsg" name="message" required rows={3} placeholder="How can we help?" />
+              </div>
+              <button type="submit" className="btn-fire modal-submit" disabled={submitting}>
+                {submitting ? 'Sending…' : 'Send →'}
               </button>
             </form>
           </div>
         </div>
       )}
 
-      {/* Success Toast */}
+      {/* ── Toast ── */}
       {toast && (
-        <div className="toast">
-          <span className="toast-icon">✓</span>
-          We have received your request. Thanks!
+        <div className="toast" role="alert" aria-live="polite">
+          <span className="toast-icon" aria-hidden="true">✓</span>
+          {toast}
         </div>
       )}
 
-    </div >
+    </div>
   )
 }
 

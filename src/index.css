@@ -1,94 +1,100 @@
+/* ─── Design Tokens ─────────────────────────────────────────────────────────── */
 :root {
-  --bg: #fafaf8;
-  --bg-dark: #1c1c28;
-  --surface: #fff;
-  --surface-dark: #27273a;
-  --text: #555;
-  --text-h: #1c1c28;
-  --text-dark: #ccc;
-  --text-h-dark: #fff;
+  /* Warm earthy palette inspired by Indian folk art */
+  --saffron:    #e8640c;
+  --saffron-lt: #f97316;
+  --turmeric:   #f59e0b;
+  --marigold:   #fbbf24;
+  --clay:       #c2410c;
+  --terracotta: #ea580c;
+  --forest:     #166534;
+  --leaf:       #16a34a;
+  --indigo:     #3730a3;
+  --sky-blue:   #0ea5e9;
+  --rose:       #e11d48;
 
-  --coral: #ff6b6b;
-  --lavender: #a78bfa;
-  --mint: #34d399;
-  --sky: #38bdf8;
-  --peach: #fbbf24;
-  --blush: #fb7185;
+  /* Backgrounds */
+  --bg:         #fffbf5;
+  --bg-warm:    #fef3c7;
+  --bg-dark:    #1c1208;
+  --surface:    #ffffff;
+  --surface-2:  #fef9f0;
+  --surface-dark: #2d1f0e;
 
-  --gradient-hero: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  --gradient-warm: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-  --gradient-ocean: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-  --gradient-sunset: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
-  --gradient-forest: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+  /* Text */
+  --text:       #78350f;
+  --text-body:  #57534e;
+  --text-h:     #1c0a00;
+  --text-light: #d6d3d1;
+  --text-muted: #a8a29e;
 
-  --radius: 24px;
-  --radius-sm: 14px;
-  --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.06);
-  --shadow-medium: 0 8px 40px rgba(0, 0, 0, 0.1);
-  --shadow-colored: 0 12px 40px rgba(103, 126, 234, 0.2);
+  /* Gradients */
+  --grad-fire:   linear-gradient(135deg, #e8640c 0%, #f59e0b 100%);
+  --grad-forest: linear-gradient(135deg, #166534 0%, #16a34a 100%);
+  --grad-sky:    linear-gradient(135deg, #0369a1 0%, #38bdf8 100%);
+  --grad-rose:   linear-gradient(135deg, #be123c 0%, #fb7185 100%);
+  --grad-deep:   linear-gradient(135deg, #3730a3 0%, #7c3aed 100%);
+  --grad-warm:   linear-gradient(135deg, #92400e 0%, #f59e0b 100%);
+  --grad-hero:   linear-gradient(135deg, #c2410c 0%, #f59e0b 100%);
 
-  --font-display: 'Fredoka', cursive, system-ui;
-  --font-body: 'Space Grotesk', system-ui, sans-serif;
+  /* Warli-inspired decorative pattern color */
+  --warli-stroke: rgba(255,255,255,0.18);
 
-  font: 16px/1.6 var(--font-body);
-  color: var(--text);
+  /* Radii & shadows */
+  --radius:    20px;
+  --radius-sm: 12px;
+  --radius-xs: 8px;
+  --shadow-sm: 0 2px 10px rgba(120, 53, 15, 0.08);
+  --shadow-md: 0 6px 28px rgba(120, 53, 15, 0.13);
+  --shadow-lg: 0 16px 50px rgba(120, 53, 15, 0.18);
+  --shadow-fire: 0 8px 30px rgba(232, 100, 12, 0.28);
+
+  /* Typography */
+  --font-display: 'Baloo 2', 'Fredoka', cursive, system-ui;
+  --font-body:    'Hind', 'Space Grotesk', system-ui, sans-serif;
+
+  font: 16px/1.65 var(--font-body);
+  color: var(--text-body);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
 }
 
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
+/* ─── Reset ─────────────────────────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { overflow-x: hidden; }
+img  { max-width: 100%; display: block; }
+a    { color: inherit; }
+ul   { list-style: none; }
 
-body {
-  overflow-x: hidden;
-}
-
-h1,
-h2,
-h3,
-h4 {
+h1, h2, h3, h4, h5 {
   font-family: var(--font-display);
   color: var(--text-h);
+  line-height: 1.15;
 }
 
-/* Smooth scroll */
-html {
-  scroll-behavior: smooth;
-}
+html { scroll-behavior: smooth; }
 
-/* Reveal on scroll */
+/* ─── Scroll Reveal ──────────────────────────────────────────────────────────── */
 .reveal {
   opacity: 0;
-  transform: translateY(60px) scale(0.95);
-  transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateY(50px) scale(0.97);
+  transition: opacity 0.75s cubic-bezier(0.16,1,0.3,1),
+              transform 0.75s cubic-bezier(0.16,1,0.3,1);
 }
-
-.reveal.visible {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-}
+.reveal.visible { opacity: 1; transform: none; }
 
 .reveal-left {
   opacity: 0;
-  transform: translateX(-60px);
-  transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateX(-50px);
+  transition: opacity 0.75s cubic-bezier(0.16,1,0.3,1),
+              transform 0.75s cubic-bezier(0.16,1,0.3,1);
 }
-
-.reveal-left.visible {
-  opacity: 1;
-  transform: translateX(0);
-}
+.reveal-left.visible { opacity: 1; transform: none; }
 
 .reveal-right {
   opacity: 0;
-  transform: translateX(60px);
-  transition: all 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  transform: translateX(50px);
+  transition: opacity 0.75s cubic-bezier(0.16,1,0.3,1),
+              transform 0.75s cubic-bezier(0.16,1,0.3,1);
 }
-
-.reveal-right.visible {
-  opacity: 1;
-  transform: translateX(0);
-}
+.reveal-right.visible { opacity: 1; transform: none; }
