@@ -313,7 +313,7 @@ function App() {
                 Explore Sessions
               </a>
               <a
-                href="https://wa.me/919999999999?text=Hi%2C%20I%20want%20to%20know%20more%20about%20Chitrakatham"
+                href="https://wa.me/919202200717?text=Hi%2C%20I%20want%20to%20know%20more%20about%20Chitrakatham"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-whatsapp"
@@ -715,15 +715,15 @@ function App() {
           <div className="contact-grid reveal">
             {/* Info cards */}
             <div className="contact-info">
-              <a href="tel:+919999999999" className="contact-card" aria-label="Call us">
+              <a href="tel:+919202200717" className="contact-card" aria-label="Call us">
                 <span className="cc-icon">📞</span>
                 <div>
                   <strong>Phone</strong>
-                  <span>+91 99999 99999</span>
+                  <span>+91 92022 00717</span>
                 </div>
               </a>
               <a
-                href="https://wa.me/919999999999?text=Hi%2C%20I%20want%20to%20know%20more%20about%20Chitrakatham"
+                href="https://wa.me/919202200717?text=Hi%2C%20I%20want%20to%20know%20more%20about%20Chitrakatham"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="contact-card contact-whatsapp"
@@ -810,7 +810,7 @@ function App() {
               Register Now →
             </button>
             <a
-              href="https://wa.me/919999999999?text=Hi%2C%20I%20want%20to%20register%20for%20Chitrakatham"
+              href="https://wa.me/919202200717?text=Hi%2C%20I%20want%20to%20register%20for%20Chitrakatham"
               target="_blank"
               rel="noopener noreferrer"
               className="btn-whatsapp btn-large"
@@ -845,7 +845,7 @@ function App() {
 
       {/* WhatsApp floating button */}
       <a
-        href="https://wa.me/919999999999?text=Hi%2C%20I%20want%20to%20know%20more%20about%20Chitrakatham"
+        href="https://wa.me/919202200717?text=Hi%2C%20I%20want%20to%20know%20more%20about%20Chitrakatham"
         className="whatsapp-fab"
         target="_blank"
         rel="noopener noreferrer"
