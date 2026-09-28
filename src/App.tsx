@@ -252,14 +252,13 @@ function App() {
         <div className="header-inner">
           {/* Logo */}
           <a href="#home" className="logo" aria-label="Chitrakatham home">
-            <span className="logo-icon" aria-hidden="true">📖</span>
-            <span className="logo-name">Chitrakatham</span>
+            <span className="logo-name">CHITRAKATHAM</span>
           </a>
 
           {/* Desktop nav */}
           <nav className={`nav ${menuOpen ? 'nav-open' : ''}`} aria-label="Main navigation">
             <a href="#home" onClick={() => setMenuOpen(false)}>Home</a>
-            <a href="#stories" onClick={() => setMenuOpen(false)}>Stories</a>
+            <a href="#stories" onClick={() => setMenuOpen(false)}>Audio Stories</a>
             <a href="#workshops" onClick={() => setMenuOpen(false)}>Workshops</a>
             <a href="#about" onClick={() => setMenuOpen(false)}>About</a>
             <a href="#contact" onClick={() => setMenuOpen(false)}>Contact</a>
@@ -313,7 +312,7 @@ function App() {
                 Explore Sessions
               </a>
               <a
-                href="https://wa.me/919202200717?text=Hi%2C%20I%20want%20to%20know%20more%20about%20Chitrakatham"
+                href="https://wa.me/918999838961?text=Hi%2C%20I%20want%20to%20know%20more%20about%20Chitrakatham"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="btn-whatsapp"
@@ -345,7 +344,7 @@ function App() {
             </div>
             <div className="hfcard hfc-a">🎨 Art Workshops</div>
             <div className="hfcard hfc-b">🎧 Audio Stories</div>
-            <div className="hfcard hfc-c">📖 Folk Tales</div>
+            <div className="hfcard hfc-c">� Parenting Sessions</div>
           </div>
         </div>
 
@@ -595,10 +594,14 @@ function App() {
               <span className="ab-icon">🌍</span>
               <h3>Our Story</h3>
               <p>
-                Chitrakatham was born from a simple belief — that every child deserves to grow up hearing
-                stories that carry culture, emotion, and wonder. We bring together folk art, audio storytelling,
-                and creative workshops to create experiences that are screen-free, meaningful, and deeply rooted
-                in the Indian tradition.
+                Chitrakatham was born from a simple belief — every child deserves to grow up listening to stories
+                filled with culture, emotions, imagination, and wonder.
+              </p>
+              <p style={{ marginTop: '12px', fontSize: '14px', lineHeight: '1.7' }}>
+                We bring together folk art, audio storytelling, creative workshops, kids' sessions, and parenting
+                sessions to create experiences that are screen-free, meaningful, and deeply rooted in Indian
+                traditions. We offer a wide range of engaging sessions for children and parents, with stories at
+                the heart of many experiences.
               </p>
             </div>
             {/* Stats */}
@@ -607,7 +610,7 @@ function App() {
               <span className="ab-label">Families</span>
             </div>
             <div className="ab-card ab-stat">
-              <span className="ab-num">30+</span>
+              <span className="ab-num">200+</span>
               <span className="ab-label">Workshops Done</span>
             </div>
             {/* Vision */}
@@ -642,27 +645,31 @@ function App() {
           <div className="founder-section">
             <div className="founder-img reveal-left">
               <div className="founder-blob">
-                <img src={founder} alt="Dev K, Co-Founder of Chitrakatham" />
+                <img src={founder} alt="Devyani Khare, Co-Founder of Chitrakatham" />
               </div>
               <div className="founder-tag">
                 <span>Co-Founder</span>
-                <strong>Dev K</strong>
+                <strong>Devyani Khare</strong>
               </div>
             </div>
 
             <div className="founder-content reveal-right">
               <span className="badge badge-fire">👋 The Founder</span>
-              <h2 id="founder-heading">Meet Dev K</h2>
-              <p className="founder-role">Co-Founder &amp; Chief Storytelling Officer</p>
+              <h2 id="founder-heading">Meet Devyani Khare</h2>
+              <p className="founder-role">Co-Founder · Artist · Storyteller</p>
               <p>
-                Dev K is a storyteller, educator, and culture enthusiast who believes every child's imagination
-                is a universe waiting to be explored. Based in Pune's Sinhagad area, Dev founded Chitrakatham
-                to bridge the gap between screen dependency and meaningful creative engagement.
+                Devyani Khare is a storyteller, educator, and culture enthusiast who believes that every child's
+                imagination is a universe waiting to be explored. Based in Pune, she founded Chitrakatham with a
+                vision to bridge the gap between screen dependency and meaningful creative engagement.
               </p>
               <p style={{ marginTop: '12px' }}>
-                With roots in Indian folk traditions and a passion for child development, Dev has designed
-                every session to feel less like a class and more like a journey into a living story.
+                With a deep connection to Indian folk traditions and a passion for child development, Devyani
+                designs each session to feel less like a class and more like a journey into a living story.
               </p>
+              <div className="founder-location">
+                <span>📍</span>
+                <span>Kothrud, Pune, Maharashtra</span>
+              </div>
               <blockquote className="founder-quote">
                 "When a child hears a story told with love, something inside them awakens — a sense of wonder
                 that no screen can replace."
@@ -715,15 +722,15 @@ function App() {
           <div className="contact-grid reveal">
             {/* Info cards */}
             <div className="contact-info">
-              <a href="tel:+919202200717" className="contact-card" aria-label="Call us">
+              <a href="tel:+918999838961" className="contact-card" aria-label="Call us">
                 <span className="cc-icon">📞</span>
                 <div>
                   <strong>Phone</strong>
-                  <span>+91 92022 00717</span>
+                  <span>+91 89998 38961</span>
                 </div>
               </a>
               <a
-                href="https://wa.me/919202200717?text=Hi%2C%20I%20want%20to%20know%20more%20about%20Chitrakatham"
+                href="https://wa.me/918999838961?text=Hi%2C%20I%20want%20to%20know%20more%20about%20Chitrakatham"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="contact-card contact-whatsapp"
@@ -746,7 +753,7 @@ function App() {
                 <span className="cc-icon">📍</span>
                 <div>
                   <strong>Location</strong>
-                  <span>Pune – Sinhagad Area, Maharashtra</span>
+                  <span>Kothrud, Pune, Maharashtra</span>
                 </div>
               </div>
             </div>
@@ -810,7 +817,7 @@ function App() {
               Register Now →
             </button>
             <a
-              href="https://wa.me/919202200717?text=Hi%2C%20I%20want%20to%20register%20for%20Chitrakatham"
+              href="https://wa.me/918999838961?text=Hi%2C%20I%20want%20to%20register%20for%20Chitrakatham"
               target="_blank"
               rel="noopener noreferrer"
               className="btn-whatsapp btn-large"
@@ -845,7 +852,7 @@ function App() {
 
       {/* WhatsApp floating button */}
       <a
-        href="https://wa.me/919202200717?text=Hi%2C%20I%20want%20to%20know%20more%20about%20Chitrakatham"
+        href="https://wa.me/918999838961?text=Hi%2C%20I%20want%20to%20know%20more%20about%20Chitrakatham"
         className="whatsapp-fab"
         target="_blank"
         rel="noopener noreferrer"
