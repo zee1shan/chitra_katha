@@ -11,9 +11,18 @@ import { db } from './firebase/initiliseFirebase'
 // ─── Firestore audio story type ───────────────────────────────────────────────
 interface FirestoreAudio {
   id: string
+  title: string
   language: string
   imageUrl: string
   mp3soundUrl: string
+}
+
+const getStoryLanguage = (value: string): 'Marathi' | 'Hindi' | 'English' | 'Other' => {
+  const language = value.trim().toLowerCase()
+  if (language === 'hi' || language === 'hindi') return 'Hindi'
+  if (language === 'eng' || language === 'en' || language === 'english') return 'English'
+  if (language === 'mth' || language === 'mr' || language === 'marathi') return 'Marathi'
+  return 'Other'
 }
 
 // ─── Data ────────────────────────────────────────────────────────────────────
@@ -135,19 +144,23 @@ function App() {
   const regFormRef = useRef<HTMLFormElement>(null)
   const contactFormRef = useRef<HTMLFormElement>(null)
   const containerRef = useScrollReveal()
-  const { signInWithGoogle, user } = useAuth()
+  const { signInWithGoogle, signOutUser, user, loading: authLoading } = useAuth()
 
   // Fetch audio stories from Firestore
   useEffect(() => {
     const fetchAudio = async () => {
       try {
         const snap = await getDocs(collection(db, 'audiocollection'))
-        const docs = snap.docs.map((d) => ({
-          id: d.id,
-          language: d.data().language ?? '',
-          imageUrl: d.data().imageUrl ?? '',
-          mp3soundUrl: d.data().mp3soundUrl ?? '',
-        })) as FirestoreAudio[]
+        const docs = snap.docs.map((d) => {
+          const data = d.data()
+          return {
+            id: d.id,
+            title: data.title ?? '',
+            language: data.language ?? '',
+            imageUrl: data.imageUrl ?? '',
+            mp3soundUrl: data.mp3soundUrl ?? '',
+          }
+        }) as FirestoreAudio[]
         setAudioStories(docs)
       } catch (err) {
         console.error('Failed to fetch audio stories:', err)
@@ -231,7 +244,7 @@ function App() {
 
   const filteredStories = langFilter === 'All'
     ? audioStories
-    : audioStories.filter((s) => s.language === langFilter)
+    : audioStories.filter((story) => getStoryLanguage(story.language) === langFilter)
 
   // ─── Render ───────────────────────────────────────────────────────────────
 
@@ -263,8 +276,32 @@ function App() {
             <a href="#about" onClick={() => setMenuOpen(false)}>About</a>
             <a href="#contact" onClick={() => setMenuOpen(false)}>Contact</a>
             {user
-              ? <span className="nav-user">👋 {user.displayName?.split(' ')[0]}</span>
-              : <button className="btn-ghost-sm" onClick={signInWithGoogle}>Sign In</button>
+              ? (
+                <button
+                  className="nav-user"
+                  type="button"
+                  onClick={signOutUser}
+                  title="Sign out"
+                  aria-label={`Sign out ${user.displayName || 'of your account'}`}
+                >
+                  {user.photoURL
+                    ? <img src={user.photoURL} alt="" referrerPolicy="no-referrer" />
+                    : <span className="nav-avatar-fallback" aria-hidden="true">{user.displayName?.charAt(0) || 'U'}</span>
+                  }
+                  <span>{user.displayName?.split(' ')[0] || 'Account'}</span>
+                </button>
+              )
+              : (
+                <button
+                  className="google-sign-in"
+                  type="button"
+                  onClick={signInWithGoogle}
+                  disabled={authLoading}
+                >
+                  <span className="google-g" aria-hidden="true">G</span>
+                  <span>{authLoading ? 'Signing in...' : 'Sign in'}</span>
+                </button>
+              )
             }
             <button
               className="btn-fire-sm"
@@ -485,7 +522,7 @@ function App() {
 
           <div className="story-grid reveal">
             {filteredStories.map((s) => (
-              <article key={s.id} className="story-card" aria-label={s.language}>
+              <article key={s.id} className="story-card" aria-label={`${getStoryLanguage(s.language)} story: ${s.title}`}>
                 {/* Cover image */}
                 <div className="story-visual story-visual-img">
                   {s.imageUrl ? (
@@ -495,19 +532,19 @@ function App() {
                       <span className="story-emoji" aria-hidden="true">🎧</span>
                     </div>
                   )}
-                  <span className="story-lang-badge">{s.language}</span>
+                  <span className="story-lang-badge">{getStoryLanguage(s.language)}</span>
                 </div>
 
                 {/* Body */}
                 <div className="story-body">
-                  <h3>{s.language}</h3>
+                  <h3>{s.title || 'Untitled story'}</h3>
 
                   {/* Native HTML audio player */}
                   <audio
                     controls
                     preload="none"
                     className="story-audio"
-                    aria-label={`Play ${s.language} story`}
+                    aria-label={`Play ${s.title || 'untitled'} ${getStoryLanguage(s.language)} story`}
                   >
                     <source src={s.mp3soundUrl} type="audio/mpeg" />
                     Your browser does not support audio playback.

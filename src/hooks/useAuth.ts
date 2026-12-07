@@ -1,4 +1,4 @@
-import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, type User } from "firebase/auth";
+import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut, type User } from "firebase/auth";
 import { useEffect, useState } from "react";
 import { auth } from "../firebase/initiliseFirebase";
 
@@ -10,37 +10,33 @@ const useAuth = () => {
 
     const provider = new GoogleAuthProvider();
 
-    const signInWithGoogle = () => {
-        setLoading(false);
+    const signInWithGoogle = async () => {
+        setLoading(true);
 
-        signInWithPopup(auth, provider)
-            .then((result) => {
-                // You can now access the user info
-                console.log("Google User:", result.user);
-                setUser(user);
-                setLoading(false);
+        try {
+            await signInWithPopup(auth, provider);
+        } catch (error) {
+            console.error("Google sign-in error:", error);
+            setLoading(false);
+        }
+    };
 
-
-            })
-            .catch((error) => {
-                console.error("Google sign-in error:", error.message);
-                setLoading(false);
-
-            });
+    const signOutUser = async () => {
+        await signOut(auth);
     };
 
 
     useEffect(() => {
         const unsubscribe = onAuthStateChanged(auth
-            , (user) => {
-                setUser(user);
+            , (currentUser) => {
+                setUser(currentUser);
                 setLoading(false);
             });
 
         return () => unsubscribe();
     }, []);
 
-    return { user, loading, signInWithGoogle };
+    return { user, loading, signInWithGoogle, signOutUser };
 }
 
 export default useAuth;
