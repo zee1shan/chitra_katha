@@ -25,6 +25,120 @@ const getStoryLanguage = (value: string): 'Marathi' | 'Hindi' | 'English' | 'Oth
   return 'Other'
 }
 
+const formatTime = (seconds: number): string => {
+  if (!Number.isFinite(seconds) || seconds < 0) return '0:00'
+  const mins = Math.floor(seconds / 60)
+  const secs = Math.floor(seconds % 60)
+  return `${mins}:${secs.toString().padStart(2, '0')}`
+}
+
+const PlayIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="M8 5v14l11-7z" />
+  </svg>
+)
+
+const PauseIcon = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="M6 5h4v14H6zM14 5h4v14h-4z" />
+  </svg>
+)
+
+// Story audio player: themed custom player for any direct audio URL.
+function StoryAudio({ story }: { story: FirestoreAudio }) {
+  const label = `Play ${story.title || 'untitled'} ${getStoryLanguage(story.language)} story`
+  const src = story.mp3soundUrl.trim()
+
+  const audioRef = useRef<HTMLAudioElement>(null)
+  const [playing, setPlaying] = useState(false)
+  const [current, setCurrent] = useState(0)
+  const [duration, setDuration] = useState(0)
+
+  const togglePlay = useCallback(() => {
+    const audio = audioRef.current
+    if (!audio) return
+    if (audio.paused) {
+      void audio.play().catch(() => {})
+    } else {
+      audio.pause()
+    }
+  }, [])
+
+  const seek = (ratio: number) => {
+    const audio = audioRef.current
+    if (!audio || !Number.isFinite(audio.duration)) return
+    audio.currentTime = Math.min(Math.max(ratio, 0), 1) * audio.duration
+    setCurrent(audio.currentTime)
+  }
+
+  if (!src) {
+    return <p className="story-player-empty">🎧 Audio coming soon</p>
+  }
+
+  const progress = duration > 0 ? Math.min(current / duration, 1) : 0
+  const progressPct = `${progress * 100}%`
+
+  return (
+    <div className="story-player">
+      <button
+        type="button"
+        className="story-player-btn"
+        onClick={togglePlay}
+        aria-label={playing ? `Pause ${story.title || 'story'}` : label}
+      >
+        {playing ? <PauseIcon /> : <PlayIcon />}
+      </button>
+
+      <div className="story-player-main">
+        <div
+          className="story-player-track"
+          role="slider"
+          tabIndex={0}
+          aria-label="Seek"
+          aria-valuemin={0}
+          aria-valuemax={Math.round(duration) || 0}
+          aria-valuenow={Math.round(current) || 0}
+          onClick={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect()
+            seek((e.clientX - rect.left) / rect.width)
+          }}
+          onKeyDown={(e) => {
+            if (!duration) return
+            if (e.key === 'ArrowRight') seek((current + 5) / duration)
+            else if (e.key === 'ArrowLeft') seek((current - 5) / duration)
+            else if (e.key === 'Home') seek(0)
+            else if (e.key === 'End') seek(1)
+            else return
+            e.preventDefault()
+          }}
+        >
+          <span className="story-player-fill" style={{ width: progressPct }} />
+          <span className="story-player-knob" style={{ left: progressPct }} />
+        </div>
+        <div className="story-player-times">
+          <span>{formatTime(current)}</span>
+          <span>{duration ? formatTime(duration) : '--:--'}</span>
+        </div>
+      </div>
+
+      <audio
+        ref={audioRef}
+        src={src}
+        preload="metadata"
+        onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
+        onDurationChange={(e) => setDuration(e.currentTarget.duration || 0)}
+        onTimeUpdate={(e) => setCurrent(e.currentTarget.currentTime)}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        onEnded={() => {
+          setPlaying(false)
+          setCurrent(0)
+        }}
+      />
+    </div>
+  )
+}
+
 // ─── Data ────────────────────────────────────────────────────────────────────
 
 const activities = [
@@ -539,16 +653,8 @@ function App() {
                 <div className="story-body">
                   <h3>{s.title || 'Untitled story'}</h3>
 
-                  {/* Native HTML audio player */}
-                  <audio
-                    controls
-                    preload="none"
-                    className="story-audio"
-                    aria-label={`Play ${s.title || 'untitled'} ${getStoryLanguage(s.language)} story`}
-                  >
-                    <source src={s.mp3soundUrl} type="audio/mpeg" />
-                    Your browser does not support audio playback.
-                  </audio>
+                  {/* Themed story audio player */}
+                  <StoryAudio story={s} />
                 </div>
               </article>
             ))}
