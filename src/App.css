@@ -2083,6 +2083,15 @@
   flex-shrink: 0;
 }
 
+.toast-error {
+  background: #991b1b;
+}
+
+.toast-error .toast-icon {
+  background: #fff;
+  color: #991b1b;
+}
+
 /* ─── Keyframes ──────────────────────────────────────────────────── */
 
 @keyframes fadeIn {

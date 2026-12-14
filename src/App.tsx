@@ -167,6 +167,7 @@ const activities = [
 
 const langFilters = ['All', 'Marathi', 'Hindi', 'English'] as const
 type LangFilter = typeof langFilters[number]
+const ENABLE_SIGN_IN = false
 
 const workshops = [
   {
@@ -247,7 +248,7 @@ function App() {
   const [carouselIdx, setCarouselIdx] = useState(0)
   const [regOpen, setRegOpen] = useState(false)
   const [contactOpen, setContactOpen] = useState(false)
-  const [toast, setToast] = useState<string | null>(null)
+  const [toast, setToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [scrolled, setScrolled] = useState(false)
 
@@ -256,7 +257,6 @@ function App() {
   const [audioLoading, setAudioLoading] = useState(true)
 
   const regFormRef = useRef<HTMLFormElement>(null)
-  const contactFormRef = useRef<HTMLFormElement>(null)
   const containerRef = useScrollReveal()
   const { signInWithGoogle, signOutUser, user, loading: authLoading } = useAuth()
 
@@ -298,8 +298,8 @@ function App() {
     return () => clearInterval(t)
   }, [])
 
-  const showToast = useCallback((msg: string) => {
-    setToast(msg)
+  const showToast = useCallback((msg: string, type: 'success' | 'error' = 'success') => {
+    setToast({ message: msg, type })
     setTimeout(() => setToast(null), 4000)
   }, [])
 
@@ -326,7 +326,7 @@ function App() {
       regFormRef.current.reset()
       showToast('🎉 Registration received! We will contact you shortly.')
     } catch {
-      showToast('Something went wrong. Please try again.')
+      showToast('Registration could not be submitted. Please try again.', 'error')
     } finally {
       setSubmitting(false)
     }
@@ -335,9 +335,10 @@ function App() {
   // ── Contact submit ──
   const handleContactSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
-    if (submitting || !contactFormRef.current) return
+    const form = e.currentTarget
+    if (submitting) return
     setSubmitting(true)
-    const fd = new FormData(contactFormRef.current)
+    const fd = new FormData(form)
     try {
       await addDoc(collection(db, 'contactMessages'), {
         name: fd.get('name'),
@@ -347,10 +348,11 @@ function App() {
         submittedAt: serverTimestamp(),
       })
       closeContact()
-      contactFormRef.current.reset()
+      form.reset()
       showToast('✅ Message sent! We will get back to you soon.')
-    } catch {
-      showToast('Something went wrong. Please try again.')
+    } catch (error) {
+      console.error('Failed to send contact message:', error)
+      showToast('Message could not be sent. Please try again.', 'error')
     } finally {
       setSubmitting(false)
     }
@@ -389,7 +391,7 @@ function App() {
             <a href="#workshops" onClick={() => setMenuOpen(false)}>Workshops</a>
             <a href="#about" onClick={() => setMenuOpen(false)}>About</a>
             <a href="#contact" onClick={() => setMenuOpen(false)}>Contact</a>
-            {user
+            {ENABLE_SIGN_IN && (user
               ? (
                 <button
                   className="nav-user"
@@ -415,8 +417,7 @@ function App() {
                   <span className="google-g" aria-hidden="true">G</span>
                   <span>{authLoading ? 'Signing in...' : 'Sign in'}</span>
                 </button>
-              )
-            }
+              ))}
             <button
               className="btn-fire-sm"
               onClick={() => { setMenuOpen(false); setRegOpen(true) }}
@@ -905,7 +906,6 @@ function App() {
             <div className="contact-form-wrap">
               <h3>Send Us a Message</h3>
               <form
-                ref={contactFormRef}
                 onSubmit={handleContactSubmit}
                 className="modal-form"
                 aria-label="Contact form"
@@ -1088,7 +1088,7 @@ function App() {
                 <p className="modal-sub">We'll get back to you within 24 hours.</p>
               </div>
             </div>
-            <form ref={contactFormRef} onSubmit={handleContactSubmit} className="modal-form" aria-label="Contact form">
+            <form onSubmit={handleContactSubmit} className="modal-form" aria-label="Contact form">
               <div className="form-group">
                 <label htmlFor="cname">Name *</label>
                 <input id="cname" type="text" name="name" required placeholder="Your name" />
@@ -1115,9 +1115,9 @@ function App() {
 
       {/* ── Toast ── */}
       {toast && (
-        <div className="toast" role="alert" aria-live="polite">
-          <span className="toast-icon" aria-hidden="true">✓</span>
-          {toast}
+        <div className={`toast toast-${toast.type}`} role={toast.type === 'error' ? 'alert' : 'status'} aria-live="polite">
+          <span className="toast-icon" aria-hidden="true">{toast.type === 'error' ? '!' : '✓'}</span>
+          {toast.message}
         </div>
       )}
 
